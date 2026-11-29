@@ -124,3 +124,62 @@ if (!reducedMotion.matches) {
   releasePetal();
 }
 
+
+
+// Eligibility and same-number handling for the registration form.
+const sameNumberBox = form.elements.sameWhatsapp;
+const whatsappNumber = form.elements.whatsapp;
+const whatsappNumberField = form.querySelector('.whatsapp-field');
+const registrationSex = form.elements.sex;
+const registrationDob = form.elements.dob;
+function syncWhatsappNumber() {
+  const isSame = sameNumberBox.checked;
+  whatsappNumberField.hidden = isSame;
+  whatsappNumber.disabled = isSame;
+  whatsappNumber.required = !isSame;
+  if (isSame) clearError(whatsappNumber);
+}
+sameNumberBox.addEventListener('change', syncWhatsappNumber);
+syncWhatsappNumber();
+function checkWorkshopAge() {
+  clearError(registrationDob);
+  if (!registrationSex.value || !registrationDob.value || !registrationDob.checkValidity()) return true;
+  const born = new Date(registrationDob.value + 'T00:00:00Z');
+  const workshopDay = new Date('2026-12-27T00:00:00Z');
+  let age = workshopDay.getUTCFullYear() - born.getUTCFullYear();
+  if (workshopDay.getUTCMonth() < born.getUTCMonth() ||
+      (workshopDay.getUTCMonth() === born.getUTCMonth() && workshopDay.getUTCDate() < born.getUTCDate())) age--;
+  const minimumAge = registrationSex.value === 'female' ? 18 : 21;
+  if (age >= minimumAge) return true;
+  registrationDob.closest('.field').classList.add('invalid');
+  registrationDob.closest('.field').querySelector('.field-error').textContent = registrationSex.value === 'female'
+    ? '2026 ഡിസംബർ 27-ന് 18 വയസ്സ് പൂർത്തിയായിരിക്കണം.'
+    : '2026 ഡിസംബർ 27-ന് 21 വയസ്സ് പൂർത്തിയായിരിക്കണം.';
+  return false;
+}
+registrationSex.addEventListener('change', checkWorkshopAge);
+registrationDob.addEventListener('change', checkWorkshopAge);
+form.querySelectorAll('.field select').forEach((control) => {
+  control.addEventListener('change', () => clearError(control));
+});
+form.addEventListener('submit', (event) => {
+  let valid = true;
+  form.querySelectorAll('.field input, .field select').forEach((control) => {
+    if (control.disabled) return;
+    clearError(control);
+    if (control.checkValidity()) return;
+    valid = false;
+    control.closest('.field').classList.add('invalid');
+    const label = control.closest('.field').childNodes[0].textContent.trim();
+    const message = control.validity.patternMismatch ? 'ശരിയായ നമ്പർ നൽകുക.'
+      : control.validity.tooShort ? 'കുറച്ചുകൂടി വിവരങ്ങൾ നൽകുക.'
+      : label + ' നൽകേണ്ടതാണ്.';
+    control.closest('.field').querySelector('.field-error').textContent = message;
+  });
+  if (!checkWorkshopAge()) valid = false;
+  if (!valid) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    form.querySelector('.field.invalid input, .field.invalid select')?.focus();
+  }
+}, true);
