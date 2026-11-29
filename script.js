@@ -54,9 +54,9 @@ form.elements.consent.addEventListener('change', () => { consentError.textConten
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   let valid = true;
-  form.querySelectorAll('.field input[required]').forEach((input) => {
+  form.querySelectorAll('.field input').forEach((input) => {
     clearError(input);
-    if (!input.checkValidity()) {
+    if ((input.required || input.value.trim()) && !input.checkValidity()) {
       valid = false;
       input.closest('.field').classList.add('invalid');
       const label = input.closest('.field').childNodes[0].textContent.trim();
@@ -123,3 +123,4 @@ if (!reducedMotion.matches) {
   window.setInterval(releasePetal, 2400);
   releasePetal();
 }
+
