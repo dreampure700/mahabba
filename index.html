@@ -8,38 +8,35 @@
   <title>മഹബ്ബ — വിവാഹപൂർവ ശില്പശാല</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Noto+Serif+Malayalam:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@100..800&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
 <body>
   <div class="petal-field" aria-hidden="true"></div>
   <header class="topbar">
-    <a class="brand" href="#home" aria-label="മഹബ്ബ — തുടക്കത്തിലേക്ക്">
-      <img src="assets/mahaba-logo.png" alt="മഹബ്ബ പുഷ്പലോഗോ">
-      <span>മഹബ്ബ</span>
-    </a>
     <button class="music-toggle" type="button" aria-expanded="false" aria-controls="music-panel">
-      <span aria-hidden="true">♫</span><span>ബറകല്ലാഹു ലകുമാ</span>
+      <span class="music-note-icon" aria-hidden="true">♫</span><span>ബറകല്ലാഹു ലകുമാ</span>
     </button>
   </header>
-
   <main id="home">
     <section class="opening" aria-labelledby="page-title">
-      <div class="ornament ornament-top" aria-hidden="true">❀</div>
-      <p class="section-kicker">ഒരു മനോഹരമായ തുടക്കത്തിനായി</p>
-      <h1 id="page-title">വിവാഹപൂർവ<br><em>ശില്പശാല</em></h1>
+      <span class="corner-flower flower-left" aria-hidden="true">✿</span>
+      <span class="corner-flower flower-right" aria-hidden="true">❀</span>
+      <div class="brand-mark"><img src="assets/mahaba-logo.png" alt="മഹബ്ബയുടെ പുഷ്പലോഗോ"></div>
       <div class="ayah-card">
-        <span class="ayah-heading">അല്ലാഹുവിന്റെ വചനം</span>
+        <span class="ayah-heading">بِسْمِ اللَّهِ · അല്ലാഹുവിന്റെ വചനം</span>
         <p class="ayah-arabic" lang="ar" dir="rtl">وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِقَوْمٍ يَتَفَكَّرُونَ</p>
-        <span class="ayah-divider" aria-hidden="true">✦</span>
+        <span class="ayah-divider" aria-hidden="true">۞</span>
         <p class="ayah-meaning">നിങ്ങള്‍ക്ക് സമാധാനപൂര്‍വ്വം ഒത്തുചേരേണ്ടതിനായി നിങ്ങളില്‍ നിന്നുതന്നെ ഇണകളെ സൃഷ്ടിക്കുകയും, നിങ്ങള്‍ക്കിടയില്‍ സ്നേഹവും കാരുണ്യവും ഉണ്ടാക്കുകയും ചെയ്തതും അവന്റെ ദൃഷ്ടാന്തങ്ങളില്‍ പെട്ടതത്രെ. തീര്‍ച്ചയായും അതില്‍ ചിന്തിക്കുന്ന ജനങ്ങള്‍ക്ക് ദൃഷ്ടാന്തങ്ങളുണ്ട്.</p>
         <span class="ayah-reference">സൂറത്ത് അർ-റൂം · 30:21</span>
       </div>
-      <p class="opening-note">സ്നേഹത്തോടെയും അറിവോടെയും പുതിയ ജീവിതത്തിലേക്ക്.</p>
+      <div class="opening-title">
+        <span>സ്നേഹത്തോടെയും അറിവോടെയും പുതിയ ജീവിതത്തിലേക്ക്</span>
+        <h1 id="page-title">വിവാഹപൂർവ ശില്പശാല</h1>
+      </div>
       <a class="scroll-cue" href="#countdown" aria-label="കൗണ്ട്ഡൗൺ കാണുക"><span>↓</span></a>
     </section>
-
     <section class="countdown-section" id="countdown" aria-labelledby="countdown-title">
       <span class="little-flower" aria-hidden="true">✿</span>
       <p class="section-kicker">ഒരുമിച്ചൊരു നല്ല നാളേക്ക്</p>
@@ -60,7 +57,6 @@
       <p class="event-status" id="event-status" aria-live="polite" hidden></p>
       <a class="button" href="#register">പങ്കെടുക്കാൻ രജിസ്റ്റർ ചെയ്യാം <span aria-hidden="true">↗</span></a>
     </section>
-
     <section class="register-section" id="register" aria-labelledby="register-title">
       <p class="section-kicker">നിങ്ങളുടെ അടുത്ത അധ്യായത്തിലേക്ക്</p>
       <h2 id="register-title">പങ്കെടുക്കാൻ<br><em>രജിസ്റ്റർ ചെയ്യൂ</em></h2>
@@ -94,9 +90,7 @@
       <p class="register-close">സ്നേഹത്തിനും കാരുണ്യത്തിനും ഇടമൊരുക്കാം.</p>
     </section>
   </main>
-
   <footer><a class="footer-brand" href="#home">മഹബ്ബ <span aria-hidden="true">✿</span></a><span>സ്നേഹത്തോടെ ഒരുക്കിയത്</span></footer>
-
   <aside class="music-panel" id="music-panel" hidden aria-label="ഗാന പ്ലെയർ">
     <div class="music-panel-head"><span><strong>ബറകല്ലാഹു ലകുമാ</strong><small>മാഹർ സൈൻ · ഔദ്യോഗിക ഗാനവീഡിയോ</small></span><button class="music-close" type="button" aria-label="പ്ലെയർ അടയ്ക്കുക">×</button></div>
     <div class="video-frame"><iframe title="മാഹർ സൈൻ — ബറകല്ലാഹു ലകുമാ ഔദ്യോഗിക ഗാനവീഡിയോ" data-src="https://www.youtube-nocookie.com/embed/mHpTdsBbYRM?rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
@@ -104,4 +98,3 @@
   </aside>
 </body>
 </html>
-
