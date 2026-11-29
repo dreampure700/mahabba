@@ -1,14 +1,18 @@
 const form = document.querySelector('#registration-form');
 const success = document.querySelector('#form-success');
 const consentError = document.querySelector('.consent-error');
+const formStatus = document.querySelector('#form-status');
+const submitButton = form.querySelector('.submit-button');
 const registrationDialog = document.querySelector('#registration-dialog');
 const openRegistrationButton = document.querySelector('#open-registration');
 const closeRegistrationButton = document.querySelector('#close-registration');
 
-openRegistrationButton.addEventListener('click', () => {
+function openRegistrationModal() {
+  if (registrationDialog.open) return;
   registrationDialog.showModal();
   document.body.classList.add('dialog-open');
-});
+}
+openRegistrationButton.addEventListener('click', openRegistrationModal);
 closeRegistrationButton.addEventListener('click', () => registrationDialog.close());
 registrationDialog.addEventListener('click', (event) => {
   if (event.target === registrationDialog) registrationDialog.close();
@@ -17,6 +21,7 @@ registrationDialog.addEventListener('close', () => {
   document.body.classList.remove('dialog-open');
   openRegistrationButton.focus();
 });
+window.setTimeout(openRegistrationModal, 350);
 
 const eventStartsAt = new Date('2026-12-27T09:00:00+05:30');
 const eventEndsAt = new Date('2026-12-27T16:00:00+05:30');
@@ -86,8 +91,51 @@ form.addEventListener('submit', (event) => {
     form.querySelector('.field.invalid input')?.focus();
     return;
   }
-  success.hidden = false;
-  success.querySelector('strong').focus?.();
+  const endpoint = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
+  if (!endpoint) {
+    formStatus.textContent = 'രജിസ്ട്രേഷൻ സേവനം ഇപ്പോൾ സജ്ജമല്ല. ദയവായി സംഘാടകരെ ബന്ധപ്പെടുക.';
+    formStatus.hidden = false;
+    return;
+  }
+  formStatus.hidden = true;
+  const submissionId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  let idField = form.elements.submissionId;
+  if (!idField) {
+    idField = document.createElement('input');
+    idField.type = 'hidden';
+    idField.name = 'submissionId';
+    form.append(idField);
+  }
+  idField.value = submissionId;
+  let responseFrame = document.querySelector('#registration-response-frame');
+  if (!responseFrame) {
+    responseFrame = document.createElement('iframe');
+    responseFrame.id = 'registration-response-frame';
+    responseFrame.name = 'registration-response-frame';
+    responseFrame.title = 'രജിസ്ട്രേഷൻ പ്രതികരണം';
+    responseFrame.hidden = true;
+    document.body.append(responseFrame);
+  }
+  form.action = endpoint;
+  form.method = 'post';
+  form.target = responseFrame.name;
+  submitButton.disabled = true;
+  submitButton.textContent = 'അയയ്ക്കുന്നു…';
+  form.submit();
+});
+
+window.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'mahabba-registration' || data.submissionId !== form.elements.submissionId?.value) return;
+  submitButton.disabled = false;
+  submitButton.innerHTML = 'രജിസ്ട്രേഷൻ അയയ്ക്കുക <span aria-hidden="true">→</span>';
+  if (data.ok) {
+    success.hidden = false;
+    success.querySelector('strong').focus?.();
+  } else {
+    formStatus.textContent = 'രജിസ്ട്രേഷൻ അയയ്ക്കാൻ കഴിഞ്ഞില്ല. നമ്പറുകളും വിവരങ്ങളും പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.';
+    formStatus.hidden = false;
+  }
 });
 
 document.querySelector('.edit-registration').addEventListener('click', () => {

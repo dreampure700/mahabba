@@ -26,7 +26,7 @@
   </aside>
   <header class="topbar">
     <button class="app-install" id="install-app" type="button">ആപ്പായി ചേർക്കുക</button>
-    <a class="admin-login" href="https://docs.google.com/spreadsheets/d/1ZPv-ZoHZexq3-ja82iF3xZ23l_BaOg2QSypXtpECbCs/edit" target="_blank" rel="noopener noreferrer">അഡ്മിൻ ലോഗിൻ ↗</a>
+    <a class="admin-login" href="/admin.html">അഡ്മിൻ ഡാഷ്ബോർഡ് ↗</a>
   </header>
   <main id="home">
     <section class="opening" aria-labelledby="page-title">
@@ -116,10 +116,10 @@
         </label>
         <small class="field-error consent-error"></small>
         <button class="button submit-button" type="submit">രജിസ്ട്രേഷൻ അയയ്ക്കുക <span aria-hidden="true">→</span></button>
-        <p class="form-footnote">രജിസ്ട്രേഷൻ സ്വീകരിക്കുന്നതിനായി Google Sheets ബന്ധിപ്പിക്കൽ പൂർത്തിയാകണം.</p>
+        <p class="form-footnote" id="form-status" role="status" aria-live="polite" hidden></p>
         <div class="form-success" id="form-success" role="status" aria-live="polite" hidden>
           <span aria-hidden="true">✿</span><strong>നന്ദി!</strong>
-          <p>നിങ്ങളുടെ വിവരങ്ങൾ പരിശോധിച്ചു. Google Sheets ബന്ധിപ്പിക്കൽ പൂർത്തിയാകുന്നതുവരെ രജിസ്ട്രേഷൻ അയയ്ക്കപ്പെടില്ല.</p>
+          <p>നിങ്ങളുടെ രജിസ്ട്രേഷൻ ലഭിച്ചു. നന്ദി!</p>
           <button type="button" class="edit-registration">വിവരങ്ങൾ തിരുത്തുക</button>
         </div>
       </form>
@@ -134,5 +134,6 @@
     <p><strong>Android / Chrome:</strong> ⋮ മെനു തുറന്ന് “Install app” അല്ലെങ്കിൽ “Add to Home screen” തിരഞ്ഞെടുക്കുക.</p>
   </dialog>
   <footer><a class="footer-brand" href="#home">മഹബ്ബ <span aria-hidden="true">✿</span></a><span>സ്നേഹത്തോടെ ഒരുക്കിയത്</span></footer>
+  <script src="/config.js"></script>
 </body>
 </html>

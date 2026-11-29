@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff9f6">
+  <meta name="description" content="മഹബ്ബ രജിസ്ട്രേഷൻ ഡാഷ്ബോർഡ്">
+  <title>അഡ്മിൻ ഡാഷ്ബോർഡ് — മഹബ്ബ</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/mahabba-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@100..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/config.js"></script>
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <header class="admin-topbar">
+    <a class="back-link" href="/">← <span>വെബ്സൈറ്റിലേക്ക്</span></a>
+    <div class="admin-brand"><span aria-hidden="true">✿</span> മഹബ്ബ</div>
+    <button class="logout-button" id="logout" type="button" hidden>ലോഗ് ഔട്ട്</button>
+  </header>
+  <main class="admin-main">
+    <section class="login-card" id="login-card">
+      <p class="eyebrow">മഹബ്ബ · അഡ്മിൻ</p>
+      <h1>രജിസ്ട്രേഷൻ ഡാഷ്ബോർഡ്</h1>
+      <p>ഡാഷ്ബോർഡ് തുറക്കാൻ Apps Script വെബ് ആപ്പ് വിലാസവും അഡ്മിൻ പാസ്‌കോഡും നൽകുക.</p>
+      <form id="login-form">
+        <label>Apps Script URL
+          <input id="api-url" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" required autocomplete="url">
+        </label>
+        <label>അഡ്മിൻ പാസ്‌കോഡ്
+          <input id="admin-key" type="password" required autocomplete="current-password">
+        </label>
+        <button class="primary-button" type="submit">ഡാഷ്ബോർഡ് തുറക്കുക <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="login-error" id="login-error" role="alert" hidden></p>
+      <a class="sheet-link" href="https://docs.google.com/spreadsheets/d/1ZPv-ZoHZexq3-ja82iF3xZ23l_BaOg2QSypXtpECbCs/edit" target="_blank" rel="noopener noreferrer">Google Sheet തുറക്കുക ↗</a>
+    </section>
+
+    <section class="dashboard" id="dashboard" hidden>
+      <div class="dashboard-heading">
+        <div><p class="eyebrow">മഹബ്ബ · രജിസ്ട്രേഷൻ</p><h1>ഡാഷ്ബോർഡ്</h1><p class="updated-at" id="updated-at"></p></div>
+        <button class="refresh-button" id="refresh" type="button" aria-label="ഡാറ്റ പുതുക്കുക">↻ <span>പുതുക്കുക</span></button>
+      </div>
+      <p class="dashboard-error" id="dashboard-error" role="alert" hidden></p>
+      <div class="stats-grid" id="stats-grid" aria-live="polite"></div>
+      <div class="dashboard-columns">
+        <section class="panel age-panel"><div class="panel-title"><div><p class="eyebrow">പ്രായക്രമം</p><h2>പ്രായ വിഭാഗങ്ങൾ</h2></div><span class="title-flower">✿</span></div><div id="age-list" class="rank-list"></div></section>
+        <section class="panel district-panel"><div class="panel-title"><div><p class="eyebrow">ജില്ല തിരിച്ച്</p><h2>രജിസ്ട്രേഷൻ എണ്ണം</h2></div><span class="title-flower">✿</span></div><div id="district-list" class="rank-list"></div></section>
+      </div>
+      <section class="panel daily-panel"><div class="panel-title"><div><p class="eyebrow">പുതിയ രജിസ്ട്രേഷനുകൾ</p><h2>ദിവസംപ്രതി · കഴിഞ്ഞ 14 ദിവസം</h2></div></div><div class="daily-chart" id="daily-chart"></div></section>
+      <section class="panel history-panel"><div class="panel-title"><div><p class="eyebrow">മുഴുവൻ റെക്കോർഡുകൾ</p><h2>ഓരോ ദിവസത്തെയും രജിസ്ട്രേഷൻ</h2></div></div><div id="daily-history" class="history-list"></div></section>
+      <section class="panel places-panel"><div class="panel-title"><div><p class="eyebrow">സ്ഥലങ്ങൾ</p><h2>കൂടുതൽ രജിസ്ട്രേഷൻ വന്ന സ്ഥലങ്ങൾ</h2></div></div><div id="place-list" class="rank-list"></div></section>
+      <p class="data-note">പ്രായം 2026 ഡിസംബർ 27-ലെ വയസ്സനുസരിച്ചാണ് കണക്കാക്കുന്നത്.</p>
+    </section>
+  </main>
+  <footer><span>മഹബ്ബ <span aria-hidden="true">✿</span></span><span>സ്നേഹത്തോടെ ഒരുക്കിയത്</span></footer>
+</body>
+</html>
