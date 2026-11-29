@@ -1,9 +1,5 @@
 const form = document.querySelector('#registration-form');
 const success = document.querySelector('#form-success');
-const musicToggle = document.querySelector('.music-toggle');
-const musicPanel = document.querySelector('#music-panel');
-const musicFrame = musicPanel.querySelector('iframe');
-const musicClose = document.querySelector('.music-close');
 const consentError = document.querySelector('.consent-error');
 
 const eventStartsAt = new Date('2026-12-27T09:00:00+05:30');
@@ -81,28 +77,6 @@ form.addEventListener('submit', (event) => {
 document.querySelector('.edit-registration').addEventListener('click', () => {
   success.hidden = true;
   form.elements.name.focus();
-});
-
-function closeMusic() {
-  musicPanel.hidden = true;
-  musicToggle.setAttribute('aria-expanded', 'false');
-  musicFrame.src = '';
-}
-musicToggle.addEventListener('click', () => {
-  const opening = musicPanel.hidden;
-  musicPanel.hidden = !opening;
-  musicToggle.setAttribute('aria-expanded', String(opening));
-  if (opening) {
-    musicFrame.src = musicFrame.dataset.src;
-    musicClose.focus();
-  } else closeMusic();
-});
-musicClose.addEventListener('click', closeMusic);
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !musicPanel.hidden) {
-    closeMusic();
-    musicToggle.focus();
-  }
 });
 
 const petalField = document.querySelector('.petal-field');
