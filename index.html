@@ -65,12 +65,44 @@
           <input name="name" type="text" autocomplete="name" placeholder="നിങ്ങളുടെ പേര്" required minlength="2">
           <small class="field-error"></small>
         </label>
-        <label class="field">ഫോൺ / വാട്സ്ആപ്പ് നമ്പർ <span>*</span>
-          <input name="phone" type="tel" autocomplete="tel" placeholder="രാജ്യകോഡുൾപ്പെടെ" required minlength="7">
+        <label class="field">ലിംഗം <span>*</span>
+          <select name="sex" required>
+            <option value="" selected disabled>തിരഞ്ഞെടുക്കുക</option>
+            <option value="female">സ്ത്രീ</option>
+            <option value="male">പുരുഷൻ</option>
+          </select>
           <small class="field-error"></small>
         </label>
-        <label class="field">ഇമെയിൽ <span class="optional">ഐച്ഛികം</span>
-          <input name="email" type="email" autocomplete="email" placeholder="name@example.com">
+        <label class="field">ജനനത്തീയതി <span>*</span>
+          <input name="dob" type="date" autocomplete="bday" required max="2026-12-27">
+          <small class="field-error"></small>
+        </label>
+        <p class="eligibility-note" id="eligibility-note">ശില്പശാലാ ദിവസമായ 2026 ഡിസംബർ 27-ന് സ്ത്രീകൾക്ക് 18 വയസ്സും പുരുഷന്മാർക്ക് 21 വയസ്സും പൂർത്തിയായിരിക്കണം.</p>
+        <label class="field">മൊബൈൽ നമ്പർ <span>*</span>
+          <input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="മൊബൈൽ നമ്പർ" required minlength="7" maxlength="20" pattern="[+0-9() -]{7,20}">
+          <small class="field-error"></small>
+        </label>
+        <label class="same-number">
+          <input type="checkbox" name="sameWhatsapp" checked>
+          <span class="checkmark" aria-hidden="true"></span>
+          <span>വാട്സ്ആപ്പ് നമ്പറും ഇതുതന്നെ</span>
+        </label>
+        <label class="field whatsapp-field" hidden>വാട്സ്ആപ്പ് നമ്പർ <span>*</span>
+          <input name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="വാട്സ്ആപ്പ് നമ്പർ" minlength="7" maxlength="20" pattern="[+0-9() -]{7,20}" disabled>
+          <small class="field-error"></small>
+        </label>
+        <label class="field">ജില്ല <span>*</span>
+          <select name="district" required>
+            <option value="" selected disabled>ജില്ല തിരഞ്ഞെടുക്കുക</option>
+            <option>തിരുവനന്തപുരം</option><option>കൊല്ലം</option><option>പത്തനംതിട്ട</option><option>ആലപ്പുഴ</option>
+            <option>കോട്ടയം</option><option>ഇടുക്കി</option><option>എറണാകുളം</option><option>തൃശ്ശൂർ</option>
+            <option>പാലക്കാട്</option><option>മലപ്പുറം</option><option>കോഴിക്കോട്</option><option>വയനാട്</option>
+            <option>കണ്ണൂർ</option><option>കാസർഗോഡ്</option>
+          </select>
+          <small class="field-error"></small>
+        </label>
+        <label class="field">സ്ഥലം <span>*</span>
+          <input name="place" type="text" autocomplete="address-level2" placeholder="നിങ്ങളുടെ സ്ഥലം" required minlength="2">
           <small class="field-error"></small>
         </label>
         <label class="consent">
@@ -80,10 +112,10 @@
         </label>
         <small class="field-error consent-error"></small>
         <button class="button submit-button" type="submit">രജിസ്ട്രേഷൻ അയയ്ക്കുക <span aria-hidden="true">→</span></button>
-        <p class="form-footnote">ഈ പ്രിവ്യൂവിൽ രജിസ്ട്രേഷൻ വിവരങ്ങൾ അയയ്ക്കപ്പെടില്ല.</p>
+        <p class="form-footnote">രജിസ്ട്രേഷൻ സ്വീകരിക്കുന്നതിനായി Google Sheets ബന്ധിപ്പിക്കൽ പൂർത്തിയാകണം.</p>
         <div class="form-success" id="form-success" role="status" aria-live="polite" hidden>
           <span aria-hidden="true">✿</span><strong>നന്ദി!</strong>
-          <p>ഈ പ്രിവ്യൂവിൽ വിവരങ്ങൾ അയയ്ക്കപ്പെടില്ല. രജിസ്ട്രേഷൻ സ്വീകരിക്കാൻ ഒരു ഫോം സേവനം ബന്ധിപ്പിക്കണം.</p>
+          <p>നിങ്ങളുടെ വിവരങ്ങൾ പരിശോധിച്ചു. Google Sheets ബന്ധിപ്പിക്കൽ പൂർത്തിയാകുന്നതുവരെ രജിസ്ട്രേഷൻ അയയ്ക്കപ്പെടില്ല.</p>
           <button type="button" class="edit-registration">വിവരങ്ങൾ തിരുത്തുക</button>
         </div>
       </form>
