@@ -1,6 +1,22 @@
 const form = document.querySelector('#registration-form');
 const success = document.querySelector('#form-success');
 const consentError = document.querySelector('.consent-error');
+const registrationDialog = document.querySelector('#registration-dialog');
+const openRegistrationButton = document.querySelector('#open-registration');
+const closeRegistrationButton = document.querySelector('#close-registration');
+
+openRegistrationButton.addEventListener('click', () => {
+  registrationDialog.showModal();
+  document.body.classList.add('dialog-open');
+});
+closeRegistrationButton.addEventListener('click', () => registrationDialog.close());
+registrationDialog.addEventListener('click', (event) => {
+  if (event.target === registrationDialog) registrationDialog.close();
+});
+registrationDialog.addEventListener('close', () => {
+  document.body.classList.remove('dialog-open');
+  openRegistrationButton.focus();
+});
 
 const eventStartsAt = new Date('2026-12-27T09:00:00+05:30');
 const eventEndsAt = new Date('2026-12-27T16:00:00+05:30');
