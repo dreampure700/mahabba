@@ -1,25 +1,53 @@
 const form = document.querySelector('#registration-form');
 const success = document.querySelector('#form-success');
-const editButton = document.querySelector('.edit-registration');
-const formatError = document.querySelector('.format-error');
-const consentError = document.querySelector('.consent-error');
 const musicToggle = document.querySelector('.music-toggle');
 const musicPanel = document.querySelector('#music-panel');
 const musicFrame = musicPanel.querySelector('iframe');
 const musicClose = document.querySelector('.music-close');
+const consentError = document.querySelector('.consent-error');
+
+const eventStartsAt = new Date('2026-12-27T09:00:00+05:30');
+const eventEndsAt = new Date('2026-12-27T16:00:00+05:30');
+const numberFormat = new Intl.NumberFormat('ml-IN', { minimumIntegerDigits: 2, useGrouping: false });
+const countdown = {
+  days: document.querySelector('#days'),
+  hours: document.querySelector('#hours'),
+  minutes: document.querySelector('#minutes'),
+  seconds: document.querySelector('#seconds'),
+};
+const eventStatus = document.querySelector('#event-status');
+
+function updateCountdown() {
+  const now = Date.now();
+  if (now >= eventEndsAt.getTime()) {
+    Object.values(countdown).forEach((element) => { element.textContent = '00'; });
+    eventStatus.textContent = 'ശില്പശാല സമാപിച്ചു.';
+    eventStatus.hidden = false;
+    return;
+  }
+  if (now >= eventStartsAt.getTime()) {
+    Object.values(countdown).forEach((element) => { element.textContent = '00'; });
+    eventStatus.textContent = 'ശില്പശാല ഇപ്പോൾ നടക്കുന്നു.';
+    eventStatus.hidden = false;
+    return;
+  }
+  const remaining = eventStartsAt.getTime() - now;
+  countdown.days.textContent = numberFormat.format(Math.floor(remaining / 86_400_000));
+  countdown.hours.textContent = numberFormat.format(Math.floor((remaining % 86_400_000) / 3_600_000));
+  countdown.minutes.textContent = numberFormat.format(Math.floor((remaining % 3_600_000) / 60_000));
+  countdown.seconds.textContent = numberFormat.format(Math.floor((remaining % 60_000) / 1_000));
+}
+updateCountdown();
+window.setInterval(updateCountdown, 1000);
 
 function clearError(input) {
   input.closest('.field')?.classList.remove('invalid');
-  const error = input.closest('.field')?.querySelector('.field-error');
-  if (error) error.textContent = '';
+  const message = input.closest('.field')?.querySelector('.field-error');
+  if (message) message.textContent = '';
 }
-
-form.querySelectorAll('.field input, .field textarea').forEach((input) => {
+form.querySelectorAll('.field input').forEach((input) => {
   input.addEventListener('input', () => clearError(input));
   input.addEventListener('change', () => clearError(input));
-});
-form.querySelectorAll('input[name="format"]').forEach((radio) => {
-  radio.addEventListener('change', () => { formatError.textContent = ''; });
 });
 form.elements.consent.addEventListener('change', () => { consentError.textContent = ''; });
 
@@ -31,31 +59,28 @@ form.addEventListener('submit', (event) => {
     if (!input.checkValidity()) {
       valid = false;
       input.closest('.field').classList.add('invalid');
-      const message = input.validity.typeMismatch ? 'Please enter a valid email address.'
-        : input.validity.tooShort ? 'Please enter a little more detail.'
-        : `${input.labels[0].childNodes[0].textContent.trim()} is required.`;
+      const label = input.closest('.field').childNodes[0].textContent.trim();
+      const message = input.validity.typeMismatch ? 'ശരിയായ ഇമെയിൽ വിലാസം നൽകുക.'
+        : input.validity.tooShort ? 'കുറച്ചുകൂടി വിവരങ്ങൾ നൽകുക.'
+        : `${label} നൽകേണ്ടതാണ്.`;
       input.closest('.field').querySelector('.field-error').textContent = message;
     }
   });
-  if (!form.querySelector('input[name="format"]:checked')) {
-    formatError.textContent = 'Please choose how you would like to join.';
-    valid = false;
-  }
   if (!form.elements.consent.checked) {
-    consentError.textContent = 'Please agree so the team can contact you.';
+    consentError.textContent = 'ബന്ധപ്പെടാനുള്ള സമ്മതം നൽകുക.';
     valid = false;
   }
   if (!valid) {
-    form.querySelector('.field.invalid input')?.focus() || form.querySelector('input[name="format"]')?.focus();
+    form.querySelector('.field.invalid input')?.focus();
     return;
   }
   success.hidden = false;
   success.querySelector('strong').focus?.();
 });
 
-editButton.addEventListener('click', () => {
+document.querySelector('.edit-registration').addEventListener('click', () => {
   success.hidden = true;
-  form.querySelector('[name="name"]').focus();
+  form.elements.name.focus();
 });
 
 function closeMusic() {
@@ -86,15 +111,15 @@ function releasePetal() {
   if (reducedMotion.matches || document.hidden) return;
   const petal = document.createElement('span');
   petal.className = 'petal';
-  petal.textContent = ['✿', '❀', '✾'][Math.floor(Math.random() * 3)];
+  petal.textContent = ['✿', '❀'][Math.floor(Math.random() * 2)];
   petal.style.left = `${Math.random() * 100}vw`;
-  petal.style.fontSize = `${10 + Math.random() * 10}px`;
-  petal.style.setProperty('--drift', `${Math.round(Math.random() * 140 - 70)}px`);
-  petal.style.animationDuration = `${8 + Math.random() * 7}s`;
+  petal.style.fontSize = `${8 + Math.random() * 7}px`;
+  petal.style.setProperty('--drift', `${Math.round(Math.random() * 90 - 45)}px`);
+  petal.style.animationDuration = `${11 + Math.random() * 8}s`;
   petalField.append(petal);
   petal.addEventListener('animationend', () => petal.remove(), { once: true });
 }
 if (!reducedMotion.matches) {
-  window.setInterval(releasePetal, 1100);
+  window.setInterval(releasePetal, 2400);
   releasePetal();
 }
