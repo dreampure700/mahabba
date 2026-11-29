@@ -183,3 +183,24 @@ form.addEventListener('submit', (event) => {
     form.querySelector('.field.invalid input, .field.invalid select')?.focus();
   }
 }, true);
+
+
+// Keep an age-ineligible value visible after required-field checks run.
+function checkWorkshopAge() {
+  if (!registrationSex.value || !registrationDob.value || !registrationDob.checkValidity()) return true;
+  const born = new Date(registrationDob.value + 'T00:00:00Z');
+  const workshopDay = new Date('2026-12-27T00:00:00Z');
+  let age = workshopDay.getUTCFullYear() - born.getUTCFullYear();
+  if (workshopDay.getUTCMonth() < born.getUTCMonth() ||
+      (workshopDay.getUTCMonth() === born.getUTCMonth() && workshopDay.getUTCDate() < born.getUTCDate())) age--;
+  const minimumAge = registrationSex.value === 'female' ? 18 : 21;
+  if (age >= minimumAge) {
+    clearError(registrationDob);
+    return true;
+  }
+  registrationDob.closest('.field').classList.add('invalid');
+  registrationDob.closest('.field').querySelector('.field-error').textContent = registrationSex.value === 'female'
+    ? '2026 ഡിസംബർ 27-ന് 18 വയസ്സ് പൂർത്തിയായിരിക്കണം.'
+    : '2026 ഡിസംബർ 27-ന് 21 വയസ്സ് പൂർത്തിയായിരിക്കണം.';
+  return false;
+}
