@@ -147,6 +147,81 @@ function checkWorkshopAge() {
     : '2026 ഡിസംബർ 27-ന് 21 വയസ്സ് പൂർത്തിയായിരിക്കണം.';
   return false;
 }
+
+// Install prompt for browsers that support an in-page install action.
+const installButton = document.querySelector('#install-app');
+const installHelpDialog = document.querySelector('#install-help-dialog');
+const closeInstallHelpButton = document.querySelector('#close-install-help');
+let deferredInstallPrompt = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isStandalone) installButton.hidden = true;
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (!isStandalone) installButton.hidden = false;
+});
+installButton.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) {
+    installHelpDialog.showModal();
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  if (choice.outcome === 'accepted') installButton.hidden = true;
+  deferredInstallPrompt = null;
+});
+closeInstallHelpButton.addEventListener('click', () => installHelpDialog.close());
+installHelpDialog.addEventListener('click', (event) => {
+  if (event.target === installHelpDialog) installHelpDialog.close();
+});
+window.addEventListener('appinstalled', () => {
+  installButton.hidden = true;
+  deferredInstallPrompt = null;
+});
+
+// A waiting service worker exposes an explicit refresh action instead of replacing an open page silently.
+const updateBanner = document.querySelector('#update-banner');
+const applyUpdateButton = document.querySelector('#apply-update');
+const dismissUpdateButton = document.querySelector('#dismiss-update');
+let waitingServiceWorker = null;
+let reloadAfterUpdate = false;
+if ('serviceWorker' in navigator) {
+  let hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
+    if (reloadAfterUpdate) return;
+    reloadAfterUpdate = true;
+    window.location.reload();
+  });
+
+  navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' }).then((registration) => {
+    const offerWaitingWorker = () => {
+      if (!registration.waiting || !navigator.serviceWorker.controller) return;
+      waitingServiceWorker = registration.waiting;
+      updateBanner.hidden = false;
+    };
+    offerWaitingWorker();
+    registration.addEventListener('updatefound', () => {
+      const installingWorker = registration.installing;
+      installingWorker?.addEventListener('statechange', () => {
+        if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) offerWaitingWorker();
+      });
+    });
+    const checkForUpdate = () => {
+      if (!document.hidden) registration.update().catch(() => {});
+    };
+    window.addEventListener('focus', checkForUpdate);
+    document.addEventListener('visibilitychange', checkForUpdate);
+    window.setInterval(() => registration.update().catch(() => {}), 30 * 60 * 1000);
+  }).catch((error) => console.error('Mahabba offline app setup failed.', error));
+}
+applyUpdateButton.addEventListener('click', () => {
+  waitingServiceWorker?.postMessage({ type: 'ACTIVATE_UPDATE' });
+});
+dismissUpdateButton.addEventListener('click', () => { updateBanner.hidden = true; });
 registrationSex.addEventListener('change', checkWorkshopAge);
 registrationDob.addEventListener('change', checkWorkshopAge);
 form.querySelectorAll('.field select').forEach((control) => {

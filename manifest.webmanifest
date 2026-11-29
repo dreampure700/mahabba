@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "മഹബ്ബ — Pre-Marital Workshop",
+  "short_name": "മഹബ്ബ",
+  "description": "മഹബ്ബ വിവാഹപൂർവ ശില്പശാല",
+  "lang": "ml",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#fff9f6",
+  "theme_color": "#fff9f6",
+  "icons": [
+    {
+      "src": "/assets/icons/mahabba-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/mahabba-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
