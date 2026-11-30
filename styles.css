@@ -217,8 +217,8 @@ button, input, select { font: inherit; }
 .registration-dialog::backdrop { background: #24161f77; backdrop-filter: blur(4px); }
 .dialog-close { position: sticky; z-index: 2; top: 6px; width: 38px; height: 38px; margin: 0 12px 0 auto; display: grid; place-items: center; border: 1px solid #eadbdd; border-radius: 50%; background: #fffdfc; color: var(--berry-deep); font: 400 25px/1 var(--sans); cursor: pointer; }
 .register-section { width: 100%; margin: 0 auto; padding: 0 20px 24px; text-align: center; }
-.register-section .section-kicker { margin-bottom: 5px; }
-.register-section h2 { margin: 0 0 21px; font: 600 32px/1.6 var(--sans); letter-spacing: -.015em; }
+.register-section .section-kicker { margin-bottom: 2px; }
+.register-section h2 { margin: 0 0 16px; font: 600 clamp(16px, 5.4vw, 28px)/1.3 var(--sans); letter-spacing: -.025em; white-space: nowrap; }
 .register-section h2 em { color: var(--berry); font-style: normal; }
 .registration-form { position: relative; margin: 0 auto; text-align: left; }
 .field { display: block; margin: 0 0 15px; color: #594a55; font-size: 13px; font-weight: 600; }
