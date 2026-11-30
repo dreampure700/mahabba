@@ -72,8 +72,18 @@ function postAppsScript(action, fields = {}) {
   });
 }
 
+function isFromFrame(source, frameWindow) {
+  let current = source;
+  for (let i = 0; i < 4 && current; i++) {
+    if (current === frameWindow) return true;
+    if (current === current.parent) break;
+    current = current.parent;
+  }
+  return false;
+}
+
 window.addEventListener('message', event => {
-  if (event.source !== responseFrame.contentWindow) return;
+  if (!isFromFrame(event.source, responseFrame.contentWindow)) return;
   if (event.origin !== 'https://script.google.com' && event.origin !== 'https://script.googleusercontent.com') return;
   const data = event.data;
   if (!data || data.type !== 'mahabba-admin' || typeof data.requestId !== 'string') return;

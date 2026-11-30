@@ -301,7 +301,7 @@ function registrationResponse_(data) {
 function messageResponse_(data) {
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   const targetOrigin = JSON.stringify(APP_ORIGIN);
-  const html = '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><script>parent.postMessage(' + json + ',' + targetOrigin + ');</script>';
+  const html = '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><script>(window.top||parent).postMessage(' + json + ',' + targetOrigin + ');</script>';
   return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 

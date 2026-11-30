@@ -127,8 +127,18 @@ form.addEventListener('submit', (event) => {
   form.submit();
 });
 
+function isFromFrame(source, frameWindow) {
+  let current = source;
+  for (let i = 0; i < 4 && current; i++) {
+    if (current === frameWindow) return true;
+    if (current === current.parent) break;
+    current = current.parent;
+  }
+  return false;
+}
+
 window.addEventListener('message', (event) => {
-  if (!registrationResponseFrame || event.source !== registrationResponseFrame.contentWindow) return;
+  if (!registrationResponseFrame || !isFromFrame(event.source, registrationResponseFrame.contentWindow)) return;
   if (event.origin !== 'https://script.google.com' && event.origin !== 'https://script.googleusercontent.com') return;
   const data = event.data;
   if (!data || data.type !== 'mahabba-registration' || data.submissionId !== form.elements.submissionId?.value) return;
