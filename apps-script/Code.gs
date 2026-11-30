@@ -139,6 +139,7 @@ function getStats_() {
   const districtMap = Object.fromEntries(DISTRICTS.map(district => [district, 0]));
   const placeMap = {};
   const ageMap = { '18–20 വയസ്സ്': 0, '21–25 വയസ്സ്': 0, '26–30 വയസ്സ്': 0, '31–35 വയസ്സ്': 0, '36 വയസ്സും മുകളിൽ': 0 };
+  const delegates = [];
   let male = 0, female = 0, todayCount = 0, monthCount = 0, last7Days = 0;
   const dayStart = new Date(today + 'T00:00:00+05:30');
   const weekStart = new Date(dayStart.getTime() - 6 * 86400000);
@@ -160,6 +161,18 @@ function getStats_() {
     const age = Number(row[4]) || ageOn_(new Date(String(row[3]) + 'T00:00:00Z'), EVENT_DATE);
     const ageLabel = age < 21 ? '18–20 വയസ്സ്' : age < 26 ? '21–25 വയസ്സ്' : age < 31 ? '26–30 വയസ്സ്' : age < 36 ? '31–35 വയസ്സ്' : '36 വയസ്സും മുകളിൽ';
     if (ageMap[ageLabel] !== undefined) ageMap[ageLabel]++;
+    const dobText = row[3] instanceof Date ? Utilities.formatDate(row[3], TIME_ZONE, 'yyyy-MM-dd') : String(row[3] || '');
+    delegates.push({
+      submittedAt: Utilities.formatDate(submittedAt, TIME_ZONE, 'dd MMM yyyy, hh:mm a'),
+      name: String(row[1] || '').replace(/^'/, '').trim(),
+      sex: sex,
+      dob: dobText,
+      age: age,
+      phone: String(row[5] || '').replace(/^'/, '').trim(),
+      whatsapp: String(row[6] || '').replace(/^'/, '').trim(),
+      district: district,
+      place: place.replace(/^'/, '')
+    });
   });
   const total = male + female;
   const daily = [];
@@ -183,6 +196,7 @@ function getStats_() {
     districts: districts, places: places, daily: daily, dailyHistory: dailyHistory,
     averagePerDay: elapsedDays ? Math.round(total / elapsedDays * 10) / 10 : 0,
     peakDay: peak ? { date: peak, label: Utilities.formatDate(new Date(peak + 'T00:00:00+05:30'), TIME_ZONE, 'dd MMM yyyy'), count: dailyMap[peak] } : null,
+    delegates: delegates.reverse(),
     updatedAt: Utilities.formatDate(new Date(), TIME_ZONE, 'dd MMM yyyy, hh:mm a')
   };
 }

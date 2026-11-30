@@ -11,6 +11,8 @@ const logoutButton = document.querySelector('#logout');
 const number = new Intl.NumberFormat('ml-IN');
 const SESSION_KEY = 'mahabba-admin-session';
 const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
+const delegateSearch = document.querySelector('#delegate-search');
+let allDelegates = [];
 let requestNumber = 0;
 
 function showLogin(message = '') {
@@ -92,6 +94,8 @@ function renderStats(stats) {
   renderRankList('#place-list', stats.places || [], 'place', 'count');
   renderDaily(stats.daily || []);
   renderDailyHistory(stats.dailyHistory || []);
+  allDelegates = Array.isArray(stats.delegates) ? stats.delegates : [];
+  renderDelegates(allDelegates);
   document.querySelector('#updated-at').textContent = `അവസാനം പുതുക്കിയത് · ${stats.updatedAt || 'ഇപ്പോൾ'}`;
 }
 
@@ -127,6 +131,50 @@ function renderDailyHistory(rows) {
   }
   target.innerHTML = rows.map(day => `<div class="history-row"><span>${escapeHtml(day.label)}</span><strong>${number.format(day.count)}</strong></div>`).join('');
 }
+
+function sanitizeTel(phone) {
+  const cleaned = String(phone || '').replace(/[^+\d]/g, '');
+  return cleaned.replace(/\D/g, '').length >= 7 ? cleaned : '';
+}
+
+function sanitizeWhatsapp(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length === 10) digits = `91${digits}`;
+  return digits.length >= 7 ? digits : '';
+}
+
+function renderDelegates(rows) {
+  const target = document.querySelector('#delegate-cards');
+  const query = String(delegateSearch?.value || '').trim().toLowerCase();
+  const filtered = query ? rows.filter(item => [item.name, item.place, item.district, item.phone, item.whatsapp]
+    .some(field => String(field || '').toLowerCase().includes(query))) : rows;
+  if (!filtered.length) {
+    target.innerHTML = '<p class="stat-detail">രജിസ്ട്രേഷൻ വിവരങ്ങൾ ലഭ്യമല്ല.</p>';
+    return;
+  }
+  target.innerHTML = filtered.map(item => {
+    const sexLabel = item.sex === 'female' ? 'സ്ത്രീ' : item.sex === 'male' ? 'പുരുഷൻ' : '-';
+    const telHref = sanitizeTel(item.phone);
+    const waDigits = sanitizeWhatsapp(item.whatsapp || item.phone);
+    const callButton = telHref
+      ? `<a class="delegate-action call-action" href="tel:${escapeHtml(telHref)}">📞 Call · ${escapeHtml(item.phone)}</a>`
+      : '';
+    const waButton = waDigits
+      ? `<a class="delegate-action whatsapp-action" href="https://wa.me/${escapeHtml(waDigits)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>`
+      : '';
+    return `<article class="delegate-card">
+      <div class="delegate-card-top">
+        <strong class="delegate-name">${escapeHtml(item.name)}</strong>
+        <span class="delegate-badge">${sexLabel} · ${number.format(item.age || 0)} വയസ്സ്</span>
+      </div>
+      <p class="delegate-meta">${escapeHtml(item.district)} · ${escapeHtml(item.place)}</p>
+      <p class="delegate-sub">ജനനത്തീയതി: ${escapeHtml(item.dob || '-')} · ${escapeHtml(item.submittedAt || '')}</p>
+      <div class="delegate-actions">${callButton}${waButton}</div>
+    </article>`;
+  }).join('');
+}
+
+delegateSearch?.addEventListener('input', () => renderDelegates(allDelegates));
 
 async function loadDashboard(token) {
   refreshButton.disabled = true;
