@@ -129,11 +129,6 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
-document.querySelector('.edit-registration').addEventListener('click', () => {
-  success.hidden = true;
-  form.elements.name.focus();
-});
-
 const petalField = document.querySelector('.petal-field');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function releasePetal() {
