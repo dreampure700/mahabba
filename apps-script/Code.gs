@@ -5,7 +5,8 @@ const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event D
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
 const APP_ORIGIN = 'https://mahabbatsr.vercel.app';
 const ADMIN_SESSION_SECONDS = 3600;
-const PASSWORD_HASH_ROUNDS = 10000;
+const PASSWORD_HASH_ROUNDS = 400;
+const LEGACY_HASH_ROUNDS = 10000;
 
 function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'POST required.' }))
@@ -41,11 +42,17 @@ function adminLogin_(form, requestId) {
   const stored = users[username];
   const salt = stored && stored.salt ? String(stored.salt) : 'mahabba-dummy-salt';
   const expectedHash = stored && stored.hash ? String(stored.hash) : 'invalid-admin-hash';
-  const actualHash = passwordHash_(password, salt);
+  const rounds = stored && Number(stored.rounds) > 0 ? Number(stored.rounds) : LEGACY_HASH_ROUNDS;
+  const actualHash = passwordHash_(password, salt, rounds);
   const valid = Boolean(stored && stored.active !== false && constantTimeEquals_(actualHash, expectedHash));
   if (!valid) {
     cache.put(attemptKey, String(attempts + 1), 900);
     return adminResponse_({ action: 'adminLogin', ok: false, requestId: requestId, error: 'Invalid username or password.' });
+  }
+
+  if (rounds !== PASSWORD_HASH_ROUNDS) {
+    users[username] = { salt: salt, hash: passwordHash_(password, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true };
+    PropertiesService.getScriptProperties().setProperty('MAHABBA_ADMIN_USERS', JSON.stringify(users));
   }
 
   cache.remove(attemptKey);
@@ -245,7 +252,7 @@ function saveAdminUser(usernameInput, passwordInput) {
   const properties = PropertiesService.getScriptProperties();
   const users = readAdminUsers_();
   const salt = Utilities.getUuid() + Utilities.getUuid();
-  users[username] = { salt: salt, hash: passwordHash_(password, salt), active: true };
+  users[username] = { salt: salt, hash: passwordHash_(password, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true };
   properties.setProperty('MAHABBA_ADMIN_USERS', JSON.stringify(users));
   return 'Admin login saved.';
 }
@@ -285,9 +292,10 @@ function readAdminUsers_() {
   }
 }
 
-function passwordHash_(password, salt) {
+function passwordHash_(password, salt, rounds) {
+  const totalRounds = Number(rounds) > 0 ? Number(rounds) : PASSWORD_HASH_ROUNDS;
   let digest = String(password) + ':' + String(salt);
-  for (let i = 0; i < PASSWORD_HASH_ROUNDS; i++) {
+  for (let i = 0; i < totalRounds; i++) {
     digest = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(digest, salt, Utilities.Charset.UTF_8));
   }
   return digest;
