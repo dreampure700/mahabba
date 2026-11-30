@@ -9,6 +9,6 @@ This Google Apps Script writes public registrations into a private `Mahabba Data
 3. In **Project Settings → Script Properties**, add `MAHABBA_ADMIN_KEY` with a private passcode. `MAHABBA_SHEET_ID` is optional because the existing sheet ID is already set as the default.
 4. Choose **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Anyone**, then deploy and authorize spreadsheet access. Public access is needed for the registration form. Keep the admin key private.
 5. Copy the web app URL ending in `/exec` into `config.js` as `window.MAHABBA_APPS_SCRIPT_URL`, then commit and deploy the website.
-6. Open `/admin.html`, enter the same `/exec` URL and admin passcode. The passcode remains in the current browser tab session only.
+6. Open `/admin.html` and enter the admin passcode. The site supplies the `/exec` URL from `config.js`; the passcode remains in the current browser tab session only.
 
 After changing this Apps Script, deploy a new version from **Deploy → Manage deployments → Edit → New version**. `doGet` requires the admin key and returns summary counts only. `doPost` accepts registration submissions without the key so visitors can register.

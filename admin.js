@@ -1,18 +1,15 @@
 const loginCard = document.querySelector('#login-card');
 const dashboard = document.querySelector('#dashboard');
 const loginForm = document.querySelector('#login-form');
-const apiUrlInput = document.querySelector('#api-url');
 const keyInput = document.querySelector('#admin-key');
 const loginError = document.querySelector('#login-error');
 const dashboardError = document.querySelector('#dashboard-error');
 const refreshButton = document.querySelector('#refresh');
 const logoutButton = document.querySelector('#logout');
 const number = new Intl.NumberFormat('ml-IN');
-const API_URL_KEY = 'mahabba-admin-api-url';
 const API_SECRET_KEY = 'mahabba-admin-api-secret';
+const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
 let requestNumber = 0;
-
-apiUrlInput.value = localStorage.getItem(API_URL_KEY) || '';
 
 function showLogin(message = '') {
   loginCard.hidden = false;
@@ -23,14 +20,12 @@ function showLogin(message = '') {
   keyInput.value = '';
 }
 
-function beginSession(apiUrl, secret) {
+function beginSession(secret) {
   sessionStorage.setItem(API_SECRET_KEY, secret);
-  localStorage.setItem(API_URL_KEY, apiUrl);
-  apiUrlInput.value = apiUrl;
   loginCard.hidden = true;
   dashboard.hidden = false;
   logoutButton.hidden = false;
-  loadDashboard(apiUrl, secret);
+  loadDashboard(secret);
 }
 
 function jsonp(apiUrl, secret) {
@@ -116,15 +111,16 @@ function renderDailyHistory(rows) {
   target.innerHTML = rows.map(day => `<div class="history-row"><span>${day.label}</span><strong>${number.format(day.count)}</strong></div>`).join('');
 }
 
-async function loadDashboard(apiUrl, secret) {
+async function loadDashboard(secret) {
   refreshButton.disabled = true;
   refreshButton.innerHTML = '↻ <span>ലോഡ് ചെയ്യുന്നു</span>';
   dashboardError.hidden = true;
   const currentRequest = ++requestNumber;
   try {
-    const url = new URL(apiUrl);
-    if (url.protocol !== 'https:' || !url.pathname.endsWith('/exec')) throw new Error('ശരിയായ HTTPS Apps Script /exec URL നൽകുക.');
-    const result = await jsonp(apiUrl, secret);
+    if (!API_URL) throw new Error('Apps Script വിലാസം ക്രമീകരിച്ചിട്ടില്ല.');
+    const url = new URL(API_URL);
+    if (url.protocol !== 'https:' || !url.pathname.endsWith('/exec')) throw new Error('Apps Script ക്രമീകരണം പരിശോധിക്കുക.');
+    const result = await jsonp(API_URL, secret);
     if (currentRequest !== requestNumber) return;
     if (!result?.ok) {
       if (result?.code === 'UNAUTHORIZED') {
@@ -150,23 +146,22 @@ async function loadDashboard(apiUrl, secret) {
 
 loginForm.addEventListener('submit', event => {
   event.preventDefault();
-  const apiUrl = apiUrlInput.value.trim();
   const secret = keyInput.value.trim();
-  if (!apiUrl || !secret) return;
-  beginSession(apiUrl, secret);
+  if (!API_URL) {
+    showLogin('അഡ്മിൻ സർവർ ക്രമീകരണം ലഭിച്ചില്ല.');
+    return;
+  }
+  if (!secret) return;
+  beginSession(secret);
 });
 refreshButton.addEventListener('click', () => {
   const secret = sessionStorage.getItem(API_SECRET_KEY);
-  const apiUrl = localStorage.getItem(API_URL_KEY);
-  if (secret && apiUrl) loadDashboard(apiUrl, secret);
+  if (secret && API_URL) loadDashboard(secret);
 });
 logoutButton.addEventListener('click', () => {
   sessionStorage.removeItem(API_SECRET_KEY);
   showLogin();
 });
 
-if (window.MAHABBA_APPS_SCRIPT_URL) apiUrlInput.value = window.MAHABBA_APPS_SCRIPT_URL;
 const savedSecret = sessionStorage.getItem(API_SECRET_KEY);
-if (savedSecret && (window.MAHABBA_APPS_SCRIPT_URL || localStorage.getItem(API_URL_KEY))) {
-  beginSession(window.MAHABBA_APPS_SCRIPT_URL || localStorage.getItem(API_URL_KEY), savedSecret);
-}
+if (savedSecret && API_URL) beginSession(savedSecret);
