@@ -103,8 +103,16 @@ button, input, select { font: inherit; }
   translate: 0 0;
   mix-blend-mode: multiply;
   filter: drop-shadow(0 12px 15px #91445b16);
-  transform-origin: 50% 56%;
-  animation: flower-breathe 4.4s ease-in-out 1.42s infinite;
+}
+.brand-mark .brand-logo-flowers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: none;
+  transform-origin: 46% 48%;
+  -webkit-mask-image: radial-gradient(ellipse 29% 40% at 46% 48%, #000 42%, transparent 78%);
+  mask-image: radial-gradient(ellipse 29% 40% at 46% 48%, #000 42%, transparent 78%);
+  animation: flower-center-bloom 3.8s ease-in-out 1.42s infinite;
 }
 .ayah-card {
   position: relative;
@@ -313,9 +321,9 @@ footer { min-height: 62px; padding: 10px 20px; display: flex; align-items: cente
   82% { transform: translateY(0) scale(.98); }
   100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
-@keyframes flower-breathe {
-  0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 12px 15px #91445b16); }
-  50% { transform: scale(1.045) rotate(.8deg); filter: drop-shadow(0 16px 22px #91445b26); }
+@keyframes flower-center-bloom {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: saturate(1) brightness(1); }
+  50% { transform: scale(1.09) rotate(1.5deg); filter: saturate(1.14) brightness(1.04); }
 }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 @keyframes fall { 0% { opacity: 0; transform: translateY(-8px) rotate(0); } 10% { opacity: .65; } 90% { opacity: .55; } 100% { opacity: 0; transform: translate(var(--drift), 100vh) rotate(420deg); } }
