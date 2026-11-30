@@ -134,8 +134,13 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function releasePetal() {
   if (reducedMotion.matches || document.hidden) return;
   const petal = document.createElement('span');
-  petal.className = 'petal';
-  petal.textContent = ['✿', '❀'][Math.floor(Math.random() * 2)];
+  const isLeaf = Math.random() < 0.42;
+  petal.className = isLeaf ? 'petal petal-leaf' : 'petal';
+  if (isLeaf) {
+    petal.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 2.5C7.6 2.5 3 7.1 3 13c5.9 0 10.5-4.6 10.5-10.5Z"/></svg>';
+  } else {
+    petal.textContent = ['✿', '❀'][Math.floor(Math.random() * 2)];
+  }
   petal.style.left = `${Math.random() * 100}vw`;
   petal.style.fontSize = `${8 + Math.random() * 7}px`;
   petal.style.setProperty('--drift', `${Math.round(Math.random() * 90 - 45)}px`);
@@ -144,7 +149,7 @@ function releasePetal() {
   petal.addEventListener('animationend', () => petal.remove(), { once: true });
 }
 if (!reducedMotion.matches) {
-  window.setInterval(releasePetal, 2400);
+  window.setInterval(releasePetal, 1800);
   releasePetal();
 }
 
