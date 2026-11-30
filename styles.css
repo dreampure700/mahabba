@@ -269,7 +269,7 @@ button, input, select { font: inherit; }
 .field input::placeholder { color: #b2a5ac; }
 .field input:focus { border-color: #bb7b92; box-shadow: 0 0 0 3px #d793aa1a; }
 .field.invalid input, .field.invalid select { border-color: #b94c62; }
-.eligibility-note { margin: -7px 0 16px; color: #8f7c85; font-size: 12px; line-height: 1.8; }
+.eligibility-note { margin: 10px 0 0; color: #8f7c85; font-size: 12px; line-height: 1.8; text-align: center; }
 .same-number { display: flex; align-items: center; gap: 9px; margin: -1px 0 13px; color: #796d75; font-size: 12px; line-height: 1.8; cursor: pointer; }
 .same-number input { position: absolute; opacity: 0; }
 .same-number input:focus-visible + .checkmark, .consent input:focus-visible + .checkmark { outline: 2px solid #bb7b92; outline-offset: 2px; }
