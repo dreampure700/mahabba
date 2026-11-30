@@ -107,16 +107,19 @@ function registerSubmission_(form) {
     if (isNaN(birthDate.getTime()) || birthDate.toISOString().slice(0, 10) !== dob) throw new Error('Invalid birth date');
     const age = ageOn_(birthDate, EVENT_DATE);
     if (age < (sex === 'female' ? 18 : 21)) throw new Error('Age requirement not met');
+    const cache = CacheService.getScriptCache();
+    if (submissionId && cache.get('submission:' + submissionId)) {
+      return registrationResponse_({ type: 'mahabba-registration', ok: true, submissionId: submissionId });
+    }
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
-      const cache = CacheService.getScriptCache();
       if (submissionId && cache.get('submission:' + submissionId)) {
         return registrationResponse_({ type: 'mahabba-registration', ok: true, submissionId: submissionId });
       }
       const sheet = dataSheet_();
       sheet.appendRow([new Date(), safeCell_(name), sex, dob, age, safeCell_(phone), safeCell_(whatsapp), district, safeCell_(place), 'Yes']);
-      if (submissionId) CacheService.getScriptCache().put('submission:' + submissionId, 'saved', 21600);
+      if (submissionId) cache.put('submission:' + submissionId, 'saved', 21600);
     } finally {
       lock.releaseLock();
     }
@@ -185,12 +188,16 @@ function getStats_() {
 }
 
 function dataSheet_() {
-  const properties = PropertiesService.getScriptProperties();
-  const sheetId = properties.getProperty('MAHABBA_SHEET_ID') || '1ZPv-ZoHZexq3-ja82iF3xZ23l_BaOg2QSypXtpECbCs';
-  const spreadsheet = SpreadsheetApp.openById(sheetId);
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(
+    PropertiesService.getScriptProperties().getProperty('MAHABBA_SHEET_ID') || '1ZPv-ZoHZexq3-ja82iF3xZ23l_BaOg2QSypXtpECbCs'
+  );
   let sheet = spreadsheet.getSheetByName(DATA_TAB);
   if (!sheet) sheet = spreadsheet.insertSheet(DATA_TAB);
-  if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+  const cache = CacheService.getScriptCache();
+  if (!cache.get('mahabba-sheet-ready')) {
+    if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    cache.put('mahabba-sheet-ready', '1', 21600);
+  }
   return sheet;
 }
 
