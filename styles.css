@@ -61,6 +61,8 @@ button, input, select { font: inherit; }
   width: min(82vw, 380px);
   align-self: center;
   margin: 0 auto;
+  transform-origin: 50% 56%;
+  animation: flower-bloom 1.3s cubic-bezier(.18, .85, .3, 1.12) .12s both;
 }
 .brand-lockup {
   width: min(88vw, 430px);
@@ -312,6 +314,12 @@ footer { min-height: 62px; padding: 10px 20px; display: flex; align-items: cente
 .petal { position: absolute; top: -20px; color: #c77c95; opacity: 0; animation: fall linear forwards; }
 .petal:nth-child(3n) { color: #dca6b5; }
 @keyframes logo-arrive { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes flower-bloom {
+  0% { opacity: 0; transform: translateY(14px) scale(.58); filter: blur(3px); }
+  58% { opacity: 1; transform: translateY(-2px) scale(1.06); filter: blur(0); }
+  82% { transform: translateY(0) scale(.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 @keyframes fall { 0% { opacity: 0; transform: translateY(-8px) rotate(0); } 10% { opacity: .65; } 90% { opacity: .55; } 100% { opacity: 0; transform: translate(var(--drift), 100vh) rotate(420deg); } }
 @media (min-width: 700px) {
