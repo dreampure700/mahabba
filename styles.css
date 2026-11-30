@@ -61,8 +61,30 @@ button, input, select { font: inherit; }
   width: min(82vw, 380px);
   align-self: center;
   margin: 0 auto;
+}
+.brand-lockup {
+  width: min(88vw, 430px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   animation: logo-arrive .8s ease-out both;
 }
+.wisdom-youth-arc {
+  display: block;
+  width: min(77vw, 330px);
+  height: auto;
+  margin: 0 auto -7px;
+  overflow: visible;
+}
+.wisdom-youth-arc text {
+  fill: var(--berry-deep);
+  font-family: var(--sans);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+.wisdom-youth-arc textPath { text-anchor: middle; }
 .brand-mark::after {
   content: "";
   position: absolute;
@@ -81,7 +103,7 @@ button, input, select { font: inherit; }
   height: auto;
   object-fit: contain;
   object-position: center;
-  translate: -1% 0;
+  translate: 0 0;
   mix-blend-mode: multiply;
   filter: drop-shadow(0 12px 15px #91445b16);
 }
@@ -294,7 +316,9 @@ footer { min-height: 62px; padding: 10px 20px; display: flex; align-items: cente
 @keyframes fall { 0% { opacity: 0; transform: translateY(-8px) rotate(0); } 10% { opacity: .65; } 90% { opacity: .55; } 100% { opacity: 0; transform: translate(var(--drift), 100vh) rotate(420deg); } }
 @media (min-width: 700px) {
   .opening { padding: 60px 24px 40px; }
-  .brand-mark { width: min(56vw, 380px); margin-bottom: 0; }
+  .brand-lockup { width: min(60vw, 430px); }
+  .brand-lockup .brand-mark { width: min(56vw, 380px); margin-bottom: 0; }
+  .wisdom-youth-arc { width: min(48vw, 330px); }
   .ayah-card { padding: 0 15px; }
   .ayah-meaning { font-size: 19px; }
   .opening-title { margin-top: -2px; }
@@ -310,7 +334,9 @@ footer { min-height: 62px; padding: 10px 20px; display: flex; align-items: cente
   .update-banner > span { font-size: 11px; }
   .update-banner button { padding: 7px 8px; font-size: 10px; }
   .opening { padding-left: 13px; padding-right: 13px; }
-  .brand-mark { width: min(83vw, 330px); }
+  .brand-lockup { width: min(89vw, 340px); }
+  .brand-lockup .brand-mark { width: min(83vw, 330px); }
+  .wisdom-youth-arc { width: min(80vw, 290px); }
   .ayah-meaning { font-size: 15px; }
   .seconds-unit, .seconds-separator { display: none; }
   .time-unit { width: 67px; }
