@@ -1,14 +1,22 @@
 const loginCard = document.querySelector('#login-card');
 const dashboard = document.querySelector('#dashboard');
 const loginForm = document.querySelector('#login-form');
-const keyInput = document.querySelector('#admin-key');
+const usernameInput = document.querySelector('#admin-username');
+const passwordInput = document.querySelector('#admin-password');
+const loginButton = document.querySelector('#login-button');
 const loginError = document.querySelector('#login-error');
 const dashboardError = document.querySelector('#dashboard-error');
 const refreshButton = document.querySelector('#refresh');
 const logoutButton = document.querySelector('#logout');
 const number = new Intl.NumberFormat('ml-IN');
-const API_SECRET_KEY = 'mahabba-admin-api-secret';
+const SESSION_KEY = 'mahabba-admin-session';
 const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
+const responseFrame = document.createElement('iframe');
+responseFrame.name = 'mahabba-admin-response';
+responseFrame.title = 'Admin service response';
+responseFrame.hidden = true;
+document.body.append(responseFrame);
+const pendingRequests = new Map();
 let requestNumber = 0;
 
 function showLogin(message = '') {
@@ -17,42 +25,69 @@ function showLogin(message = '') {
   logoutButton.hidden = true;
   loginError.textContent = message;
   loginError.hidden = !message;
-  keyInput.value = '';
+  passwordInput.value = '';
 }
 
-function beginSession(secret) {
-  sessionStorage.setItem(API_SECRET_KEY, secret);
+function beginSession(token) {
+  sessionStorage.setItem(SESSION_KEY, token);
+  passwordInput.value = '';
   loginCard.hidden = true;
   dashboard.hidden = false;
   logoutButton.hidden = false;
-  loadDashboard(secret);
+  loadDashboard(token);
 }
 
-function jsonp(apiUrl, secret) {
+function postAppsScript(action, fields = {}) {
   return new Promise((resolve, reject) => {
-    const callbackName = `mahabbaCb${Math.random().toString(16).slice(2)}`;
-    const script = document.createElement('script');
-    const timeout = window.setTimeout(() => finish(new Error('സർവറിൽ നിന്ന് മറുപടി ലഭിച്ചില്ല.')), 12000);
+    let url;
+    try { url = new URL(API_URL); } catch (_) { reject(new Error('Apps Script URL is not configured.')); return; }
+    if (url.protocol !== 'https:' || url.hostname !== 'script.google.com' || !/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url.pathname) || url.username || url.password || url.search || url.hash) {
+      reject(new Error('Apps Script URL configuration is invalid.'));
+      return;
+    }
+    const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = API_URL;
+    form.target = responseFrame.name;
+    form.hidden = true;
+    const values = { ...fields, action, requestId };
+    Object.entries(values).forEach(([name, value]) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = String(value);
+      form.append(input);
+    });
+    const timeout = window.setTimeout(() => finish(new Error('No response from the admin service.')), 20000);
     function finish(error, data) {
       window.clearTimeout(timeout);
-      delete window[callbackName];
-      script.remove();
+      pendingRequests.delete(requestId);
+      form.remove();
       error ? reject(error) : resolve(data);
     }
-    window[callbackName] = data => finish(null, data);
-    script.onerror = () => finish(new Error('Apps Script URL പരിശോധിക്കുക.'));
-    const url = new URL(apiUrl);
-    url.searchParams.set('action', 'stats');
-    url.searchParams.set('key', secret);
-    url.searchParams.set('callback', callbackName);
-    url.searchParams.set('_', String(Date.now()));
-    script.src = url.toString();
-    document.head.append(script);
+    pendingRequests.set(requestId, { finish, action });
+    document.body.append(form);
+    form.submit();
   });
 }
 
+window.addEventListener('message', event => {
+  if (event.source !== responseFrame.contentWindow) return;
+  if (event.origin !== 'https://script.google.com' && event.origin !== 'https://script.googleusercontent.com') return;
+  const data = event.data;
+  if (!data || data.type !== 'mahabba-admin' || typeof data.requestId !== 'string') return;
+  const pending = pendingRequests.get(data.requestId);
+  if (!pending || pending.action !== data.action) return;
+  pending.finish(null, data);
+});
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+
 function card(label, value, detail = '', featured = false) {
-  return `<article class="stat-card${featured ? ' featured' : ''}"><span class="stat-label">${label}</span><strong class="stat-value">${number.format(value || 0)}</strong>${detail ? `<span class="stat-detail">${detail}</span>` : ''}</article>`;
+  return `<article class="stat-card${featured ? ' featured' : ''}"><span class="stat-label">${escapeHtml(label)}</span><strong class="stat-value">${number.format(value || 0)}</strong>${detail ? `<span class="stat-detail">${escapeHtml(detail)}</span>` : ''}</article>`;
 }
 
 function renderStats(stats) {
@@ -87,7 +122,7 @@ function renderRankList(selector, rows, labelKey, valueKey, isDistrict = false) 
   }
   const max = Math.max(1, ...rows.map(row => row[valueKey] || 0));
   target.innerHTML = rows.map((row, index) => {
-    const label = String(row[labelKey] || 'മറ്റുള്ളവ').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const label = escapeHtml(row[labelKey] || 'മറ്റുള്ളവ');
     const value = row[valueKey] || 0;
     const topDistrict = isDistrict && row[labelKey] === 'തൃശ്ശൂർ';
     return `<div class="rank-row${topDistrict ? ' top-district' : ''}"><span class="rank-label">${topDistrict ? '★ ' : ''}${label}</span><span class="rank-track"><span class="rank-fill" style="display:block;width:${Math.max(value ? 5 : 0, value / max * 100)}%"></span></span><strong class="rank-value">${number.format(value)}</strong></div>`;
@@ -98,7 +133,8 @@ function renderDaily(rows) {
   const max = Math.max(1, ...rows.map(day => day.count || 0));
   document.querySelector('#daily-chart').innerHTML = rows.map(day => {
     const height = day.count ? Math.max(7, day.count / max * 100) : 3;
-    return `<div class="daily-item" title="${day.label}: ${day.count}"><span class="daily-count">${number.format(day.count || 0)}</span><div class="daily-bar-wrap"><span class="daily-bar${day.today ? ' today' : ''}" style="height:${height}%"></span></div><span class="daily-label">${day.dayLabel}</span></div>`;
+    const count = Number(day.count) || 0;
+    return `<div class="daily-item" title="${escapeHtml(day.label)}: ${count}"><span class="daily-count">${number.format(count)}</span><div class="daily-bar-wrap"><span class="daily-bar${day.today ? ' today' : ''}" style="height:${height}%"></span></div><span class="daily-label">${escapeHtml(day.dayLabel)}</span></div>`;
   }).join('');
 }
 
@@ -108,24 +144,22 @@ function renderDailyHistory(rows) {
     target.innerHTML = '<p class="stat-detail">ഇതുവരെ രജിസ്ട്രേഷൻ ഇല്ല.</p>';
     return;
   }
-  target.innerHTML = rows.map(day => `<div class="history-row"><span>${day.label}</span><strong>${number.format(day.count)}</strong></div>`).join('');
+  target.innerHTML = rows.map(day => `<div class="history-row"><span>${escapeHtml(day.label)}</span><strong>${number.format(day.count)}</strong></div>`).join('');
 }
 
-async function loadDashboard(secret) {
+async function loadDashboard(token) {
   refreshButton.disabled = true;
   refreshButton.innerHTML = '↻ <span>ലോഡ് ചെയ്യുന്നു</span>';
   dashboardError.hidden = true;
   const currentRequest = ++requestNumber;
   try {
     if (!API_URL) throw new Error('Apps Script വിലാസം ക്രമീകരിച്ചിട്ടില്ല.');
-    const url = new URL(API_URL);
-    if (url.protocol !== 'https:' || !url.pathname.endsWith('/exec')) throw new Error('Apps Script ക്രമീകരണം പരിശോധിക്കുക.');
-    const result = await jsonp(API_URL, secret);
+    const result = await postAppsScript('adminStats', { sessionToken: token });
     if (currentRequest !== requestNumber) return;
     if (!result?.ok) {
       if (result?.code === 'UNAUTHORIZED') {
-        sessionStorage.removeItem(API_SECRET_KEY);
-        showLogin('പാസ്‌കോഡ് ശരിയല്ല. വീണ്ടും നൽകുക.');
+        sessionStorage.removeItem(SESSION_KEY);
+        showLogin('സെഷൻ അവസാനിച്ചു. വീണ്ടും ലോഗിൻ ചെയ്യുക.');
         return;
       }
       throw new Error(result?.error || 'ഡാറ്റ ലഭിച്ചില്ല.');
@@ -146,22 +180,43 @@ async function loadDashboard(secret) {
 
 loginForm.addEventListener('submit', event => {
   event.preventDefault();
-  const secret = keyInput.value.trim();
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value;
   if (!API_URL) {
     showLogin('അഡ്മിൻ സർവർ ക്രമീകരണം ലഭിച്ചില്ല.');
     return;
   }
-  if (!secret) return;
-  beginSession(secret);
+  if (!username || !password) return;
+  loginError.hidden = true;
+  loginButton.disabled = true;
+  loginButton.textContent = 'Checking…';
+  postAppsScript('adminLogin', { username, password }).then(result => {
+    if (!result?.ok || !result.sessionToken) {
+      loginError.textContent = result?.error || 'Username or password was not accepted.';
+      loginError.hidden = false;
+      passwordInput.value = '';
+      return;
+    }
+    beginSession(result.sessionToken);
+  }).catch(error => {
+    loginError.textContent = error.message || 'Could not reach the admin service.';
+    loginError.hidden = false;
+    passwordInput.value = '';
+  }).finally(() => {
+    loginButton.disabled = false;
+    loginButton.innerHTML = 'Log in <span aria-hidden="true">→</span>';
+  });
 });
 refreshButton.addEventListener('click', () => {
-  const secret = sessionStorage.getItem(API_SECRET_KEY);
-  if (secret && API_URL) loadDashboard(secret);
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (token && API_URL) loadDashboard(token);
 });
 logoutButton.addEventListener('click', () => {
-  sessionStorage.removeItem(API_SECRET_KEY);
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (token && API_URL) postAppsScript('adminLogout', { sessionToken: token }).catch(() => {});
+  sessionStorage.removeItem(SESSION_KEY);
   showLogin();
 });
 
-const savedSecret = sessionStorage.getItem(API_SECRET_KEY);
-if (savedSecret && API_URL) beginSession(savedSecret);
+const savedToken = sessionStorage.getItem(SESSION_KEY);
+if (savedToken && API_URL) beginSession(savedToken);

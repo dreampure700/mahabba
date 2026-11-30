@@ -7,6 +7,8 @@ const submitButton = form.querySelector('.submit-button');
 const registrationDialog = document.querySelector('#registration-dialog');
 const openRegistrationButton = document.querySelector('#open-registration');
 const closeRegistrationButton = document.querySelector('#close-registration');
+let registrationResponseFrame = null;
+form.elements.formLoadedAt.value = String(Date.now());
 
 function openRegistrationModal() {
   if (registrationDialog.open) return;
@@ -97,6 +99,7 @@ form.addEventListener('submit', (event) => {
     return;
   }
   formStatus.hidden = true;
+  form.elements.formLoadedAt.value = form.elements.formLoadedAt.value || String(Date.now());
   const submissionId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   let idField = form.elements.submissionId;
   if (!idField) {
@@ -118,12 +121,15 @@ form.addEventListener('submit', (event) => {
   form.action = endpoint;
   form.method = 'post';
   form.target = responseFrame.name;
+  registrationResponseFrame = responseFrame;
   submitButton.disabled = true;
   submitButton.textContent = t('sending');
   form.submit();
 });
 
 window.addEventListener('message', (event) => {
+  if (!registrationResponseFrame || event.source !== registrationResponseFrame.contentWindow) return;
+  if (event.origin !== 'https://script.google.com' && event.origin !== 'https://script.googleusercontent.com') return;
   const data = event.data;
   if (!data || data.type !== 'mahabba-registration' || data.submissionId !== form.elements.submissionId?.value) return;
   submitButton.disabled = false;
@@ -178,20 +184,6 @@ function syncWhatsappNumber() {
 }
 sameNumberBox.addEventListener('change', syncWhatsappNumber);
 syncWhatsappNumber();
-function checkWorkshopAge() {
-  clearError(registrationDob);
-  if (!registrationSex.value || !registrationDob.value || !registrationDob.checkValidity()) return true;
-  const born = new Date(registrationDob.value + 'T00:00:00Z');
-  const workshopDay = new Date('2026-12-27T00:00:00Z');
-  let age = workshopDay.getUTCFullYear() - born.getUTCFullYear();
-  if (workshopDay.getUTCMonth() < born.getUTCMonth() ||
-      (workshopDay.getUTCMonth() === born.getUTCMonth() && workshopDay.getUTCDate() < born.getUTCDate())) age--;
-  const minimumAge = registrationSex.value === 'female' ? 18 : 21;
-  if (age >= minimumAge) return true;
-  registrationDob.closest('.field').classList.add('invalid');
-  registrationDob.closest('.field').querySelector('.field-error').textContent = t(registrationSex.value === 'female' ? 'femaleAgeError' : 'maleAgeError');
-  return false;
-}
 
 // A waiting service worker exposes an explicit refresh action instead of replacing an open page silently.
 const updateBanner = document.querySelector('#update-banner');

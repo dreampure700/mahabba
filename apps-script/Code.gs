@@ -3,34 +3,94 @@ const TIME_ZONE = 'Asia/Kolkata';
 const DATA_TAB = 'Mahabba Data';
 const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent'];
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
+const APP_ORIGIN = 'https://mahabbatsr.vercel.app';
+const ADMIN_SESSION_SECONDS = 3600;
+const PASSWORD_HASH_ROUNDS = 10000;
 
 function doGet(e) {
-  const callback = String(e.parameter.callback || '');
-  const key = String(e.parameter.key || '');
-  const expectedKey = PropertiesService.getScriptProperties().getProperty('MAHABBA_ADMIN_KEY');
-  let result;
-  if (!expectedKey || key !== expectedKey) {
-    result = { ok: false, code: 'UNAUTHORIZED', error: 'അഡ്മിൻ പാസ്‌കോഡ് ശരിയല്ല.' };
-  } else if (e.parameter.action !== 'stats') {
-    result = { ok: false, error: 'അജ്ഞാത അഭ്യർത്ഥന.' };
-  } else {
-    try {
-      result = { ok: true, stats: getStats_() };
-    } catch (error) {
-      result = { ok: false, error: 'Google Sheet ഡാറ്റ വായിക്കാൻ കഴിഞ്ഞില്ല.' };
-    }
-  }
-  const json = JSON.stringify(result).replace(/</g, '\\u003c');
-  if (/^mahabbaCb[a-f0-9]+$/.test(callback)) {
-    return ContentService.createTextOutput(callback + '(' + json + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
-  }
-  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'POST required.' }))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
   const form = e.parameter || {};
+  const action = clean_(form.action || 'register', 40);
+  const requestId = clean_(form.requestId, 80);
+  if (action === 'adminLogin') return adminLogin_(form, requestId);
+  if (action === 'adminStats') return adminStats_(form, requestId);
+  if (action === 'adminLogout') return adminLogout_(form, requestId);
+  if (action === 'register') return registerSubmission_(form);
+  return adminResponse_({ action: action || 'unknown', ok: false, requestId: requestId, error: 'Unknown request.' });
+}
+
+function adminLogin_(form, requestId) {
+  const username = normalizeUsername_(form.username);
+  const password = String(form.password || '');
+  const cache = CacheService.getScriptCache();
+  const attemptKey = 'login-attempts:' + digestText_(username || 'unknown');
+  const attempts = Number(cache.get(attemptKey) || 0);
+  if (attempts >= 8) {
+    return adminResponse_({ action: 'adminLogin', ok: false, requestId: requestId, error: 'Too many attempts. Try again later.' });
+  }
+  if (password.length < 14 || password.length > 256) {
+    cache.put(attemptKey, String(attempts + 1), 900);
+    return adminResponse_({ action: 'adminLogin', ok: false, requestId: requestId, error: 'Invalid username or password.' });
+  }
+
+  const users = readAdminUsers_();
+  const stored = users[username];
+  const salt = stored && stored.salt ? String(stored.salt) : 'mahabba-dummy-salt';
+  const expectedHash = stored && stored.hash ? String(stored.hash) : 'invalid-admin-hash';
+  const actualHash = passwordHash_(password, salt);
+  const valid = Boolean(stored && stored.active !== false && constantTimeEquals_(actualHash, expectedHash));
+  if (!valid) {
+    cache.put(attemptKey, String(attempts + 1), 900);
+    return adminResponse_({ action: 'adminLogin', ok: false, requestId: requestId, error: 'Invalid username or password.' });
+  }
+
+  cache.remove(attemptKey);
+  const token = Utilities.getUuid() + Utilities.getUuid();
+  CacheService.getScriptCache().put('admin-session:' + digestText_(token), username, ADMIN_SESSION_SECONDS);
+  return adminResponse_({ action: 'adminLogin', ok: true, requestId: requestId, sessionToken: token });
+}
+
+function adminStats_(form, requestId) {
+  const token = String(form.sessionToken || '');
+  const username = getAdminSession_(token);
+  if (!username || !isAdminEnabled_(username)) {
+    if (token) CacheService.getScriptCache().remove('admin-session:' + digestText_(token));
+    return adminResponse_({ action: 'adminStats', ok: false, code: 'UNAUTHORIZED', requestId: requestId });
+  }
+  try {
+    return adminResponse_({ action: 'adminStats', ok: true, requestId: requestId, stats: getStats_() });
+  } catch (_) {
+    return adminResponse_({ action: 'adminStats', ok: false, requestId: requestId, error: 'Could not load dashboard data.' });
+  }
+}
+
+function adminLogout_(form, requestId) {
+  const token = String(form.sessionToken || '');
+  if (token) CacheService.getScriptCache().remove('admin-session:' + digestText_(token));
+  return adminResponse_({ action: 'adminLogout', ok: true, requestId: requestId });
+}
+
+function getAdminSession_(token) {
+  token = String(token || '');
+  if (token.length < 50 || token.length > 100) return '';
+  return CacheService.getScriptCache().get('admin-session:' + digestText_(token)) || '';
+}
+
+function isAdminEnabled_(username) {
+  const user = readAdminUsers_()[username];
+  return Boolean(user && user.active !== false && user.salt && user.hash);
+}
+
+function registerSubmission_(form) {
   const submissionId = clean_(form.submissionId, 80);
   try {
+    if (clean_(form.website, 120)) throw new Error('Rejected automated submission');
+    const loadedAt = Number(form.formLoadedAt || 0);
+    if (loadedAt && Date.now() - loadedAt < 1800) throw new Error('Submitted too quickly');
     const name = clean_(form.name, 120);
     const sex = String(form.sex || '').toLowerCase();
     const dob = String(form.dob || '');
@@ -39,27 +99,30 @@ function doPost(e) {
     const place = clean_(form.place, 100);
     const consent = form.consent === 'on';
     const whatsapp = form.sameWhatsapp === 'on' ? phone : clean_(form.whatsapp, 30);
-    if (name.length < 2 || !['male', 'female'].includes(sex) || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !phone || !whatsapp || !DISTRICTS.includes(district) || place.length < 2 || !consent) {
+    const validPhone = value => /^[+0-9() -]{7,20}$/.test(value) && value.replace(/\D/g, '').length >= 7;
+    if (name.length < 2 || !['male', 'female'].includes(sex) || !/^\d{4}-\d{2}-\d{2}$/.test(dob) || !validPhone(phone) || !validPhone(whatsapp) || !DISTRICTS.includes(district) || place.length < 2 || !consent) {
       throw new Error('Invalid registration data');
     }
-    const age = ageOn_(new Date(dob + 'T00:00:00Z'), EVENT_DATE);
+    const birthDate = new Date(dob + 'T00:00:00Z');
+    if (isNaN(birthDate.getTime()) || birthDate.toISOString().slice(0, 10) !== dob) throw new Error('Invalid birth date');
+    const age = ageOn_(birthDate, EVENT_DATE);
     if (age < (sex === 'female' ? 18 : 21)) throw new Error('Age requirement not met');
-    if (submissionId) {
-      const cache = CacheService.getScriptCache();
-      if (cache.get('submission:' + submissionId)) return responsePage_({ type: 'mahabba-registration', ok: true, submissionId: submissionId });
-    }
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
+      const cache = CacheService.getScriptCache();
+      if (submissionId && cache.get('submission:' + submissionId)) {
+        return registrationResponse_({ type: 'mahabba-registration', ok: true, submissionId: submissionId });
+      }
       const sheet = dataSheet_();
       sheet.appendRow([new Date(), safeCell_(name), sex, dob, age, safeCell_(phone), safeCell_(whatsapp), district, safeCell_(place), 'Yes']);
       if (submissionId) CacheService.getScriptCache().put('submission:' + submissionId, 'saved', 21600);
     } finally {
       lock.releaseLock();
     }
-    return responsePage_({ type: 'mahabba-registration', ok: true, submissionId: submissionId });
+    return registrationResponse_({ type: 'mahabba-registration', ok: true, submissionId: submissionId });
   } catch (error) {
-    return responsePage_({ type: 'mahabba-registration', ok: false, submissionId: submissionId });
+    return registrationResponse_({ type: 'mahabba-registration', ok: false, submissionId: submissionId });
   }
 }
 
@@ -131,9 +194,114 @@ function dataSheet_() {
   return sheet;
 }
 
-function responsePage_(data) {
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Mahabba Admin')
+    .addItem('Add / update admin login', 'configureAdminUser')
+    .addItem('Remove admin login', 'removeAdminUser')
+    .addToUi();
+}
+
+function configureAdminUser() {
+  const ui = SpreadsheetApp.getUi();
+  const usernameResult = ui.prompt('Admin login setup', 'Enter a username (letters, numbers, dot, dash, underscore, or email):', ui.ButtonSet.OK_CANCEL);
+  if (usernameResult.getSelectedButton() !== ui.Button.OK) return;
+  const username = normalizeUsername_(usernameResult.getResponseText());
+  if (!/^[a-z0-9._@-]{3,64}$/.test(username)) {
+    ui.alert('Use a username between 3 and 64 characters: letters, numbers, dot, dash, underscore, or @.');
+    return;
+  }
+  const html = HtmlService.createHtmlOutput(adminPasswordDialogHtml_(username)).setWidth(390).setHeight(300);
+  ui.showModalDialog(html, 'Set admin password');
+}
+
+function saveAdminUser(usernameInput, passwordInput) {
+  const username = normalizeUsername_(usernameInput);
+  const password = String(passwordInput || '');
+  if (!/^[a-z0-9._@-]{3,64}$/.test(username)) throw new Error('Invalid username.');
+  if (password.length < 14 || password.length > 256) {
+    throw new Error('Choose a password between 14 and 256 characters.');
+  }
+  const properties = PropertiesService.getScriptProperties();
+  const users = readAdminUsers_();
+  const salt = Utilities.getUuid() + Utilities.getUuid();
+  users[username] = { salt: salt, hash: passwordHash_(password, salt), active: true };
+  properties.setProperty('MAHABBA_ADMIN_USERS', JSON.stringify(users));
+  return 'Admin login saved.';
+}
+
+function adminPasswordDialogHtml_(username) {
+  const safeUsername = JSON.stringify(username).replace(/</g, '\\u003c');
+  return '<!doctype html><html><head><base target="_top"><meta charset="utf-8">' +
+    '<style>body{font:14px Arial,sans-serif;color:#392d37;padding:8px 14px}label{display:block;margin:12px 0 5px;font-weight:600}input{box-sizing:border-box;width:100%;height:40px;padding:8px 10px;border:1px solid #d8c5cc;border-radius:7px;font-size:15px}button{margin-top:18px;padding:10px 16px;border:0;border-radius:7px;background:#974665;color:#fff;font-weight:700}#status{min-height:20px;color:#974665}</style></head><body>' +
+    '<p>Set a private password for <strong id="username"></strong>. Use 14 characters or more.</p>' +
+    '<label for="password">Password</label><input id="password" type="password" minlength="14" maxlength="256" autocomplete="new-password" required>' +
+    '<button id="save" type="button" onclick="save()">Save admin login</button><p id="status" role="status"></p>' +
+    '<script>const username=' + safeUsername + ';document.getElementById("username").textContent=username;function save(){const password=document.getElementById("password").value;const status=document.getElementById("status");const button=document.getElementById("save");if(password.length<14){status.textContent="Password must be at least 14 characters.";return;}button.disabled=true;status.textContent="Saving…";google.script.run.withSuccessHandler(function(){document.getElementById("password").value="";status.textContent="Admin login saved. You can close this window.";}).withFailureHandler(function(error){status.textContent=error.message||"Could not save this login.";button.disabled=false;}).saveAdminUser(username,password);}</script>' +
+    '</body></html>';
+}
+
+function removeAdminUser() {
+  const ui = SpreadsheetApp.getUi();
+  const result = ui.prompt('Remove admin login', 'Enter the username to remove:', ui.ButtonSet.OK_CANCEL);
+  if (result.getSelectedButton() !== ui.Button.OK) return;
+  const username = normalizeUsername_(result.getResponseText());
+  const users = readAdminUsers_();
+  if (!users[username]) {
+    ui.alert('That admin username was not found.');
+    return;
+  }
+  delete users[username];
+  PropertiesService.getScriptProperties().setProperty('MAHABBA_ADMIN_USERS', JSON.stringify(users));
+  ui.alert('Admin login removed.');
+}
+
+function readAdminUsers_() {
+  try {
+    const users = JSON.parse(PropertiesService.getScriptProperties().getProperty('MAHABBA_ADMIN_USERS') || '{}');
+    return users && typeof users === 'object' && !Array.isArray(users) ? users : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function passwordHash_(password, salt) {
+  let digest = String(password) + ':' + String(salt);
+  for (let i = 0; i < PASSWORD_HASH_ROUNDS; i++) {
+    digest = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(digest, salt, Utilities.Charset.UTF_8));
+  }
+  return digest;
+}
+
+function constantTimeEquals_(left, right) {
+  left = String(left);
+  right = String(right);
+  let mismatch = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i++) mismatch |= (left.charCodeAt(i) || 0) ^ (right.charCodeAt(i) || 0);
+  return mismatch === 0;
+}
+
+function digestText_(value) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(value), Utilities.Charset.UTF_8)).replace(/=+$/g, '');
+}
+
+function normalizeUsername_(value) {
+  return clean_(value, 64).toLowerCase();
+}
+
+function adminResponse_(data) {
+  data.type = 'mahabba-admin';
+  return messageResponse_(data);
+}
+
+function registrationResponse_(data) {
+  return messageResponse_(data);
+}
+
+function messageResponse_(data) {
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  const html = '<!doctype html><meta charset="utf-8"><script>parent.postMessage(' + json + ',"*");</script>';
+  const targetOrigin = JSON.stringify(APP_ORIGIN);
+  const html = '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><script>parent.postMessage(' + json + ',' + targetOrigin + ');</script>';
   return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 

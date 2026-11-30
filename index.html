@@ -84,6 +84,9 @@
       <p class="section-kicker" data-i18n="registerKicker">Your next chapter starts here</p>
       <h2 id="register-title"><span data-i18n="registerTitle">Register for the</span> <em data-i18n="workshopTitle">Workshop</em></h2>
       <form class="registration-form" id="registration-form" novalidate>
+        <input type="hidden" name="action" value="register">
+        <input type="hidden" name="formLoadedAt" id="form-loaded-at">
+        <div class="spam-trap" aria-hidden="true"><label>Leave this field blank<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
         <label class="field"><span data-i18n="name">Name</span> <span>*</span>
           <input name="name" type="text" autocomplete="name" placeholder="Your name" data-i18n-placeholder="yourName" required minlength="2">
           <small class="field-error"></small>

@@ -25,15 +25,17 @@
     <section class="login-card" id="login-card">
       <p class="eyebrow">മഹബ്ബ · അഡ്മിൻ</p>
       <h1>രജിസ്ട്രേഷൻ ഡാഷ്ബോർഡ്</h1>
-      <p>അഡ്മിൻ കോഡ് നൽകി രജിസ്ട്രേഷൻ ഡാഷ്ബോർഡിൽ പ്രവേശിക്കുക.</p>
+      <p>Enter your admin username and password to open the registration dashboard.</p>
       <form id="login-form">
-        <label>അഡ്മിൻ കോഡ്
-          <input id="admin-key" type="password" required autocomplete="current-password">
+        <label>Username
+          <input id="admin-username" name="username" type="text" required minlength="3" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false">
         </label>
-        <button class="primary-button" type="submit">ലോഗിൻ ചെയ്യുക <span aria-hidden="true">→</span></button>
+        <label>Password
+          <input id="admin-password" name="password" type="password" required minlength="14" maxlength="256" autocomplete="current-password">
+        </label>
+        <button class="primary-button" id="login-button" type="submit">Log in <span aria-hidden="true">→</span></button>
       </form>
       <p class="login-error" id="login-error" role="alert" hidden></p>
-      <a class="sheet-link" href="https://docs.google.com/spreadsheets/d/1ZPv-ZoHZexq3-ja82iF3xZ23l_BaOg2QSypXtpECbCs/edit" target="_blank" rel="noopener noreferrer">Google Sheet തുറക്കുക ↗</a>
     </section>
 
     <section class="dashboard" id="dashboard" hidden>
