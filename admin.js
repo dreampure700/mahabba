@@ -12,13 +12,36 @@ const number = new Intl.NumberFormat('ml-IN');
 const SESSION_KEY = 'mahabba-admin-session';
 const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
 const delegateSearch = document.querySelector('#delegate-search');
+const dashboardView = document.querySelector('#dashboard-view');
+const delegatesView = document.querySelector('#delegates-view');
+const bottomNav = document.querySelector('#admin-bottom-nav');
+const bottomNavItems = [...document.querySelectorAll('.bottom-nav-item')];
 let allDelegates = [];
 let requestNumber = 0;
+
+function setActiveTab(tab) {
+  const showDelegates = tab === 'delegates';
+  dashboardView.hidden = showDelegates;
+  delegatesView.hidden = !showDelegates;
+  bottomNavItems.forEach(button => {
+    const active = button.dataset.tab === tab;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+bottomNavItems.forEach(button => {
+  button.addEventListener('click', () => setActiveTab(button.dataset.tab));
+});
 
 function showLogin(message = '') {
   loginCard.hidden = false;
   dashboard.hidden = true;
   logoutButton.hidden = true;
+  bottomNav.hidden = true;
+  document.body.classList.remove('has-bottom-nav');
   loginError.textContent = message;
   loginError.hidden = !message;
   passwordInput.value = '';
@@ -30,6 +53,9 @@ function beginSession(token) {
   loginCard.hidden = true;
   dashboard.hidden = false;
   logoutButton.hidden = false;
+  bottomNav.hidden = false;
+  document.body.classList.add('has-bottom-nav');
+  setActiveTab('dashboard');
   loadDashboard(token);
 }
 
