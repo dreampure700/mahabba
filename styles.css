@@ -34,59 +34,49 @@ button, input, select { font: inherit; }
 .opening {
   position: relative;
   min-height: 100svh;
-  padding: 49px 17px 30px;
+  padding: 58px 17px 30px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-align: center;
   overflow: hidden;
   isolation: isolate;
 }
-.opening::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 3%;
-  left: 50%;
-  width: min(100vw, 510px);
+.brand-circle {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: min(100%, 510px);
   aspect-ratio: 1;
-  transform: translateX(-50%);
+  margin: 0 auto;
+  padding: clamp(18px, 5.2vw, 34px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 2vw, 12px);
   border-radius: 50%;
   background: radial-gradient(circle, #f9ecea 0 48%, #f6e4e6 48.4% 64%, #fff9f6 64.5% 100%);
-  opacity: .88;
+  box-shadow: inset 0 0 0 1px #f6e2e5;
+  text-align: center;
+}
+.wisdom-youth {
+  flex: none;
+  margin: 0;
+  color: var(--berry-deep);
+  font: 650 clamp(14px, 3.9vw, 20px)/1.2 var(--sans);
+  letter-spacing: .12em;
 }
 .brand-mark {
   position: relative;
-  width: min(82vw, 380px);
+  flex: none;
+  width: min(74vw, 380px);
   align-self: center;
   margin: 0 auto;
   transform-origin: 50% 56%;
   animation: flower-bloom 1.3s cubic-bezier(.18, .85, .3, 1.12) .12s both;
 }
-.brand-lockup {
-  width: min(88vw, 430px);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: logo-arrive .8s ease-out both;
-}
-.wisdom-youth-arc {
-  display: block;
-  width: min(77vw, 330px);
-  height: auto;
-  margin: 0 auto -7px;
-  overflow: visible;
-}
-.wisdom-youth-arc text {
-  fill: var(--berry-deep);
-  font-family: var(--sans);
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: 4px;
-}
-.wisdom-youth-arc textPath { text-anchor: middle; }
 .brand-mark::after {
   content: "";
   position: absolute;
@@ -112,7 +102,7 @@ button, input, select { font: inherit; }
 .ayah-card {
   position: relative;
   width: min(100%, 560px);
-  margin: 8px auto 10px;
+  margin: 14px auto 10px;
   padding: 0 6px;
 }
 .ayah-meaning {
@@ -129,6 +119,7 @@ button, input, select { font: inherit; }
 }
 .opening-title {
   position: relative;
+  width: 100%;
   margin: -2px auto 0;
   display: flex;
   flex-direction: column;
@@ -141,9 +132,6 @@ button, input, select { font: inherit; }
   font: 600 clamp(15px, 4.3vw, 19px)/1.35 var(--sans);
   letter-spacing: .13em;
 }
-.corner-flower { position: absolute; z-index: -1; color: #c48498; opacity: .58; }
-.flower-left { top: 29%; left: 5%; font-size: 20px; }
-.flower-right { top: 18%; right: 6%; font-size: 17px; }
 .scroll-cue {
   position: absolute;
   bottom: 10px;
@@ -324,9 +312,7 @@ footer { min-height: 62px; padding: 10px 20px; display: flex; align-items: cente
 @keyframes fall { 0% { opacity: 0; transform: translateY(-8px) rotate(0); } 10% { opacity: .65; } 90% { opacity: .55; } 100% { opacity: 0; transform: translate(var(--drift), 100vh) rotate(420deg); } }
 @media (min-width: 700px) {
   .opening { padding: 60px 24px 40px; }
-  .brand-lockup { width: min(60vw, 430px); }
-  .brand-lockup .brand-mark { width: min(56vw, 380px); margin-bottom: 0; }
-  .wisdom-youth-arc { width: min(48vw, 330px); }
+  .brand-mark { width: min(52vw, 380px); }
   .ayah-card { padding: 0 15px; }
   .ayah-meaning { font-size: 19px; }
   .opening-title { margin-top: -2px; }
@@ -342,9 +328,8 @@ footer { min-height: 62px; padding: 10px 20px; display: flex; align-items: cente
   .update-banner > span { font-size: 11px; }
   .update-banner button { padding: 7px 8px; font-size: 10px; }
   .opening { padding-left: 13px; padding-right: 13px; }
-  .brand-lockup { width: min(89vw, 340px); }
-  .brand-lockup .brand-mark { width: min(83vw, 330px); }
-  .wisdom-youth-arc { width: min(80vw, 290px); }
+  .brand-circle { width: min(100%, 320px); padding: 16px; gap: 5px; }
+  .brand-mark { width: min(76vw, 280px); }
   .ayah-meaning { font-size: 15px; }
   .seconds-unit, .seconds-separator { display: none; }
   .time-unit { width: 67px; }
