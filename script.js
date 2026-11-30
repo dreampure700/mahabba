@@ -7,7 +7,6 @@ const submitButton = form.querySelector('.submit-button');
 const registrationDialog = document.querySelector('#registration-dialog');
 const openRegistrationButton = document.querySelector('#open-registration');
 const closeRegistrationButton = document.querySelector('#close-registration');
-let registrationResponseFrame = null;
 form.elements.formLoadedAt.value = String(Date.now());
 
 function openRegistrationModal() {
@@ -69,7 +68,7 @@ form.querySelectorAll('.field input').forEach((input) => {
 });
 form.elements.consent.addEventListener('change', () => { consentError.textContent = ''; });
 
-form.addEventListener('submit', (event) => {
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
   let valid = true;
   form.querySelectorAll('.field input').forEach((input) => {
@@ -101,55 +100,32 @@ form.addEventListener('submit', (event) => {
   formStatus.hidden = true;
   form.elements.formLoadedAt.value = form.elements.formLoadedAt.value || String(Date.now());
   const submissionId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  let idField = form.elements.submissionId;
-  if (!idField) {
-    idField = document.createElement('input');
-    idField.type = 'hidden';
-    idField.name = 'submissionId';
-    form.append(idField);
-  }
-  idField.value = submissionId;
-  let responseFrame = document.querySelector('#registration-response-frame');
-  if (!responseFrame) {
-    responseFrame = document.createElement('iframe');
-    responseFrame.id = 'registration-response-frame';
-    responseFrame.name = 'registration-response-frame';
-    responseFrame.title = t('registrationResponse');
-    responseFrame.hidden = true;
-    document.body.append(responseFrame);
-  }
-  form.action = endpoint;
-  form.method = 'post';
-  form.target = responseFrame.name;
-  registrationResponseFrame = responseFrame;
+  const payload = new URLSearchParams(new FormData(form));
+  payload.set('submissionId', submissionId);
+
   submitButton.disabled = true;
   submitButton.textContent = t('sending');
-  form.submit();
-});
-
-function isFromFrame(source, frameWindow) {
-  let current = source;
-  for (let i = 0; i < 4 && current; i++) {
-    if (current === frameWindow) return true;
-    if (current === current.parent) break;
-    current = current.parent;
-  }
-  return false;
-}
-
-window.addEventListener('message', (event) => {
-  if (!registrationResponseFrame || !isFromFrame(event.source, registrationResponseFrame.contentWindow)) return;
-  if (event.origin !== 'https://script.google.com' && event.origin !== 'https://script.googleusercontent.com') return;
-  const data = event.data;
-  if (!data || data.type !== 'mahabba-registration' || data.submissionId !== form.elements.submissionId?.value) return;
-  submitButton.disabled = false;
-  submitButton.textContent = t('submitRegistration');
-  if (data.ok) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      body: payload,
+      signal: controller.signal,
+    });
+    const data = await response.json();
+    if (!response.ok || !data?.ok || data.submissionId !== submissionId) {
+      throw new Error('Submission failed');
+    }
     success.hidden = false;
     success.querySelector('strong').focus?.();
-  } else {
+  } catch (_) {
     formStatus.textContent = t('submissionFailed');
     formStatus.hidden = false;
+  } finally {
+    window.clearTimeout(timeout);
+    submitButton.disabled = false;
+    submitButton.textContent = t('submitRegistration');
   }
 });
 

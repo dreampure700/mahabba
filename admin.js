@@ -11,12 +11,6 @@ const logoutButton = document.querySelector('#logout');
 const number = new Intl.NumberFormat('ml-IN');
 const SESSION_KEY = 'mahabba-admin-session';
 const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
-const responseFrame = document.createElement('iframe');
-responseFrame.name = 'mahabba-admin-response';
-responseFrame.title = 'Admin service response';
-responseFrame.hidden = true;
-document.body.append(responseFrame);
-const pendingRequests = new Map();
 let requestNumber = 0;
 
 function showLogin(message = '') {
@@ -37,60 +31,37 @@ function beginSession(token) {
   loadDashboard(token);
 }
 
-function postAppsScript(action, fields = {}) {
-  return new Promise((resolve, reject) => {
-    let url;
-    try { url = new URL(API_URL); } catch (_) { reject(new Error('Apps Script URL is not configured.')); return; }
-    if (url.protocol !== 'https:' || url.hostname !== 'script.google.com' || !/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url.pathname) || url.username || url.password || url.search || url.hash) {
-      reject(new Error('Apps Script URL configuration is invalid.'));
-      return;
-    }
-    const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    const form = document.createElement('form');
-    form.method = 'post';
-    form.action = API_URL;
-    form.target = responseFrame.name;
-    form.hidden = true;
-    const values = { ...fields, action, requestId };
-    Object.entries(values).forEach(([name, value]) => {
-      const input = document.createElement('input');
-      input.type = 'hidden';
-      input.name = name;
-      input.value = String(value);
-      form.append(input);
-    });
-    const timeout = window.setTimeout(() => finish(new Error('No response from the admin service.')), 20000);
-    function finish(error, data) {
-      window.clearTimeout(timeout);
-      pendingRequests.delete(requestId);
-      form.remove();
-      error ? reject(error) : resolve(data);
-    }
-    pendingRequests.set(requestId, { finish, action });
-    document.body.append(form);
-    form.submit();
-  });
-}
-
-function isFromFrame(source, frameWindow) {
-  let current = source;
-  for (let i = 0; i < 4 && current; i++) {
-    if (current === frameWindow) return true;
-    if (current === current.parent) break;
-    current = current.parent;
+async function postAppsScript(action, fields = {}) {
+  let url;
+  try { url = new URL(API_URL); } catch (_) { throw new Error('Apps Script URL is not configured.'); }
+  if (url.protocol !== 'https:' || url.hostname !== 'script.google.com' || !/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url.pathname) || url.username || url.password || url.search || url.hash) {
+    throw new Error('Apps Script URL configuration is invalid.');
   }
-  return false;
+  const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const payload = new URLSearchParams();
+  Object.entries({ ...fields, action, requestId }).forEach(([name, value]) => {
+    payload.set(name, String(value));
+  });
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      body: payload,
+      signal: controller.signal,
+    });
+    const data = await response.json();
+    if (!data || data.type !== 'mahabba-admin' || data.requestId !== requestId || data.action !== action) {
+      throw new Error('Invalid response from the admin service.');
+    }
+    return data;
+  } catch (error) {
+    if (error?.name === 'AbortError') throw new Error('No response from the admin service.');
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
-
-window.addEventListener('message', event => {
-  if (!isFromFrame(event.source, responseFrame.contentWindow)) return;
-  if (event.origin !== 'https://script.google.com' && event.origin !== 'https://script.googleusercontent.com') return;
-  const data = event.data;
-  if (!data || data.type !== 'mahabba-admin' || typeof data.requestId !== 'string') return;
-  const pending = pendingRequests.get(data.requestId);
-  if (!pending || pending.action !== data.action) return;
-  pending.finish(null, data);
-});
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));

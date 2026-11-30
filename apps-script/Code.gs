@@ -299,10 +299,8 @@ function registrationResponse_(data) {
 }
 
 function messageResponse_(data) {
-  const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  const targetOrigin = JSON.stringify(APP_ORIGIN);
-  const html = '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><script>(window.top||parent).postMessage(' + json + ',' + targetOrigin + ');</script>';
-  return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function ageOn_(birthDate, eventDate) {
