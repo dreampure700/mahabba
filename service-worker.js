@@ -1,5 +1,5 @@
 // Bump this cache name with each production update to notify already-open app sessions.
-const CACHE_NAME = 'mahabba-shell-v14';
+const CACHE_NAME = 'mahabba-shell-v15';
 const APP_SHELL = [
   '/',
   '/index.html',

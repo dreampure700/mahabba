@@ -126,6 +126,7 @@ button, input, select { font: inherit; }
   position: relative;
   width: 100%;
   margin: 4px auto 0;
+  transform: translateY(-14px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -331,6 +332,7 @@ footer { min-height: 62px; padding: 10px 20px; display: flex; align-items: cente
   .opening { padding-left: 13px; padding-right: 13px; }
   .brand-circle { width: min(100%, 320px); padding: 16px; gap: 5px; }
   .brand-mark { width: min(76vw, 280px); }
+  .opening-title { transform: translateY(-6px); }
   .ayah-meaning { font-size: 15px; }
   .seconds-unit, .seconds-separator { display: none; }
   .time-unit { width: 67px; }
