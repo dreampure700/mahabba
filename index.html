@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="ml">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff9f6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="മഹബ്ബ">
-  <meta name="description" content="മഹബ്ബയുടെ വിവാഹപൂർവ ശില്പശാല — സ്നേഹത്തോടെയും അറിവോടെയും പുതിയ ജീവിതത്തിലേക്ക്.">
-  <title>മഹബ്ബ — വിവാഹപൂർവ ശില്പശാല</title>
+  <meta name="description" content="Mahabba pre-marital workshop — begin your next chapter with care and wisdom.">
+  <title>Mahabba — Pre-Marital Workshop</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/mahabba-192.png">
   <link rel="apple-touch-icon" href="/assets/icons/mahabba-192.png">
@@ -15,17 +15,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@100..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="language.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
   <div class="petal-field" aria-hidden="true"></div>
   <aside class="update-banner" id="update-banner" hidden role="status" aria-live="polite">
-    <span>പുതിയ അപ്ഡേറ്റ് ലഭ്യമാണ്</span>
-    <button type="button" id="apply-update">ഇപ്പോൾ പുതുക്കുക</button>
-    <button type="button" id="dismiss-update" aria-label="അപ്ഡേറ്റ് അറിയിപ്പ് അടയ്ക്കുക">×</button>
+    <span data-i18n="newUpdate">A new update is available</span>
+    <button type="button" id="apply-update" data-i18n="refreshNow">Refresh now</button>
+    <button type="button" id="dismiss-update" aria-label="Dismiss update" data-i18n-aria="dismissUpdate">×</button>
   </aside>
   <header class="topbar">
-    <a class="admin-login" href="/admin.html" aria-label="അഡ്മിൻ ലോഗിൻ" title="അഡ്മിൻ ലോഗിൻ">
+    <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch to Malayalam">മലയാളം</button>
+    <a class="admin-login" href="/admin.html" aria-label="Admin login" title="Admin login" data-i18n-aria="adminLogin" data-i18n-title="adminLogin">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <circle cx="9" cy="8" r="3.2"></circle>
         <path d="M3.5 19c.4-3.3 2.5-5.1 5.5-5.1 1.3 0 2.4.3 3.3.9"></path>
@@ -38,103 +40,103 @@
     <section class="opening" aria-labelledby="page-title">
       <div class="brand-circle">
         <p class="wisdom-youth">Wisdom Youth</p>
-        <div class="brand-mark"><img src="assets/mahaba-logo.png" alt="മഹബ്ബയുടെ പുഷ്പലോഗോ"></div>
+        <div class="brand-mark"><img src="assets/mahaba-logo.png" alt="Mahabba floral logo" data-i18n-alt="logoAlt"></div>
         <div class="opening-title">
           <h1 id="page-title">PRE-MARITAL WORKSHOP</h1>
         </div>
       </div>
       <div class="ayah-card">
-        <p class="ayah-meaning">നിങ്ങളെ നാം ഇണകളായി സൃഷ്ടിച്ചു.</p>
-        <span class="ayah-reference">സൂറത്ത് അൻ-നബഅ് · 78:8</span>
+        <p class="ayah-meaning" data-i18n="ayah">And We created you in pairs.</p>
+        <span class="ayah-reference" data-i18n="ayahReference">Surah An-Naba · 78:8</span>
       </div>
-      <section class="countdown-section" id="countdown" aria-label="ശില്പശാലാ വിവരങ്ങൾ">
+      <section class="countdown-section" id="countdown" aria-label="Workshop details" data-i18n-aria="workshopDetails">
         <div class="event-details">
-          <p class="event-date">2026 ഡിസംബർ 27 · ഞായർ</p>
-          <p>രാവിലെ 9 – വൈകിട്ട് 4 <span class="event-zone">· ഇന്ത്യൻ സമയം</span></p>
-          <p class="event-venue">വേദി ഉടൻ അറിയിക്കും</p>
+          <p class="event-date" data-i18n="eventDate">Sunday, December 27, 2026</p>
+          <p><span data-i18n="eventTime">9:00 AM – 4:00 PM</span> <span class="event-zone" data-i18n="eventZone">· India time</span></p>
+          <p class="event-venue" data-i18n="eventVenue">Venue to be announced</p>
         </div>
-        <div class="countdown" role="timer" aria-label="ശില്പശാല തുടങ്ങാൻ ശേഷിക്കുന്ന സമയം">
-          <div class="time-unit"><strong id="days">00</strong><span>ദിവസം</span></div>
+        <div class="countdown" role="timer" aria-label="Time until the workshop begins" data-i18n-aria="countdownLabel">
+          <div class="time-unit"><strong id="days">00</strong><span data-i18n="days">Days</span></div>
           <span class="time-separator" aria-hidden="true">:</span>
-          <div class="time-unit"><strong id="hours">00</strong><span>മണിക്കൂർ</span></div>
+          <div class="time-unit"><strong id="hours">00</strong><span data-i18n="hours">Hours</span></div>
           <span class="time-separator" aria-hidden="true">:</span>
-          <div class="time-unit"><strong id="minutes">00</strong><span>മിനിറ്റ്</span></div>
+          <div class="time-unit"><strong id="minutes">00</strong><span data-i18n="minutes">Minutes</span></div>
           <span class="time-separator seconds-separator" aria-hidden="true">:</span>
-          <div class="time-unit seconds-unit"><strong id="seconds">00</strong><span>സെക്കൻഡ്</span></div>
+          <div class="time-unit seconds-unit"><strong id="seconds">00</strong><span data-i18n="seconds">Seconds</span></div>
         </div>
         <p class="event-status" id="event-status" aria-live="polite" hidden></p>
-        <button class="button" type="button" id="open-registration">രജിസ്ട്രേഷൻ <span aria-hidden="true">↓</span></button>
+        <button class="button" type="button" id="open-registration" data-i18n="registerNow">Register Now</button>
       </section>
     </section>
     <dialog class="registration-dialog" id="registration-dialog" aria-labelledby="register-title">
-      <button class="dialog-close" type="button" id="close-registration" aria-label="രജിസ്ട്രേഷൻ അടയ്ക്കുക">×</button>
+      <button class="dialog-close" type="button" id="close-registration" aria-label="Close registration" data-i18n-aria="closeRegistration">×</button>
       <section class="register-section" id="register" aria-labelledby="register-title">
-      <p class="section-kicker">നിങ്ങളുടെ അടുത്ത അധ്യായത്തിലേക്ക്</p>
-      <h2 id="register-title">പങ്കെടുക്കാൻ<br><em>രജിസ്റ്റർ ചെയ്യൂ</em></h2>
+      <p class="section-kicker" data-i18n="registerKicker">Your next chapter starts here</p>
+      <h2 id="register-title"><span data-i18n="registerTitle">Register for the</span><br><em data-i18n="workshopTitle">Workshop</em></h2>
       <form class="registration-form" id="registration-form" novalidate>
-        <label class="field">പേര് <span>*</span>
-          <input name="name" type="text" autocomplete="name" placeholder="നിങ്ങളുടെ പേര്" required minlength="2">
+        <label class="field"><span data-i18n="name">Name</span> <span>*</span>
+          <input name="name" type="text" autocomplete="name" placeholder="Your name" data-i18n-placeholder="yourName" required minlength="2">
           <small class="field-error"></small>
         </label>
-        <label class="field">ലിംഗം <span>*</span>
+        <label class="field"><span data-i18n="gender">Gender</span> <span>*</span>
           <select name="sex" required>
-            <option value="" selected disabled>തിരഞ്ഞെടുക്കുക</option>
-            <option value="female">സ്ത്രീ</option>
-            <option value="male">പുരുഷൻ</option>
+            <option value="" selected disabled data-i18n="choose">Choose</option>
+            <option value="female" data-i18n="female">Female</option>
+            <option value="male" data-i18n="male">Male</option>
           </select>
           <small class="field-error"></small>
         </label>
-        <label class="field">ജനനത്തീയതി <span>*</span>
+        <label class="field"><span data-i18n="dob">Date of birth</span> <span>*</span>
           <input name="dob" type="date" autocomplete="bday" required max="2026-12-27">
           <small class="field-error"></small>
         </label>
-        <label class="field">മൊബൈൽ നമ്പർ <span>*</span>
-          <input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="മൊബൈൽ നമ്പർ" required minlength="7" maxlength="20" pattern="[+0-9() -]{7,20}">
+        <label class="field"><span data-i18n="mobile">Mobile number</span> <span>*</span>
+          <input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Mobile number" data-i18n-placeholder="mobile" required minlength="7" maxlength="20" pattern="[+0-9() -]{7,20}">
           <small class="field-error"></small>
         </label>
         <label class="same-number">
           <input type="checkbox" name="sameWhatsapp" checked>
           <span class="checkmark" aria-hidden="true"></span>
-          <span>വാട്സ്ആപ്പ് നമ്പറും ഇതുതന്നെ</span>
+          <span data-i18n="sameWhatsapp">My WhatsApp number is the same</span>
         </label>
-        <label class="field whatsapp-field" hidden>വാട്സ്ആപ്പ് നമ്പർ <span>*</span>
-          <input name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="വാട്സ്ആപ്പ് നമ്പർ" minlength="7" maxlength="20" pattern="[+0-9() -]{7,20}" disabled>
+        <label class="field whatsapp-field" hidden><span data-i18n="whatsapp">WhatsApp number</span> <span>*</span>
+          <input name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" placeholder="WhatsApp number" data-i18n-placeholder="whatsapp" minlength="7" maxlength="20" pattern="[+0-9() -]{7,20}" disabled>
           <small class="field-error"></small>
         </label>
-        <label class="field">ജില്ല <span>*</span>
+        <label class="field"><span data-i18n="district">District</span> <span>*</span>
           <select name="district" required>
-            <option value="" selected disabled>ജില്ല തിരഞ്ഞെടുക്കുക</option>
-            <option>തിരുവനന്തപുരം</option><option>കൊല്ലം</option><option>പത്തനംതിട്ട</option><option>ആലപ്പുഴ</option>
-            <option>കോട്ടയം</option><option>ഇടുക്കി</option><option>എറണാകുളം</option><option>തൃശ്ശൂർ</option>
-            <option>പാലക്കാട്</option><option>മലപ്പുറം</option><option>കോഴിക്കോട്</option><option>വയനാട്</option>
-            <option>കണ്ണൂർ</option><option>കാസർഗോഡ്</option>
+            <option value="" selected disabled data-i18n="chooseDistrict">Choose district</option>
+            <option value="തിരുവനന്തപുരം" data-i18n="districtThiruvananthapuram">Thiruvananthapuram</option><option value="കൊല്ലം" data-i18n="districtKollam">Kollam</option><option value="പത്തനംതിട്ട" data-i18n="districtPathanamthitta">Pathanamthitta</option><option value="ആലപ്പുഴ" data-i18n="districtAlappuzha">Alappuzha</option>
+            <option value="കോട്ടയം" data-i18n="districtKottayam">Kottayam</option><option value="ഇടുക്കി" data-i18n="districtIdukki">Idukki</option><option value="എറണാകുളം" data-i18n="districtErnakulam">Ernakulam</option><option value="തൃശ്ശൂർ" data-i18n="districtThrissur">Thrissur</option>
+            <option value="പാലക്കാട്" data-i18n="districtPalakkad">Palakkad</option><option value="മലപ്പുറം" data-i18n="districtMalappuram">Malappuram</option><option value="കോഴിക്കോട്" data-i18n="districtKozhikode">Kozhikode</option><option value="വയനാട്" data-i18n="districtWayanad">Wayanad</option>
+            <option value="കണ്ണൂർ" data-i18n="districtKannur">Kannur</option><option value="കാസർഗോഡ്" data-i18n="districtKasaragod">Kasaragod</option>
           </select>
           <small class="field-error"></small>
         </label>
-        <label class="field">സ്ഥലം <span>*</span>
-          <input name="place" type="text" autocomplete="address-level2" placeholder="നിങ്ങളുടെ സ്ഥലം" required minlength="2">
+        <label class="field"><span data-i18n="place">Place</span> <span>*</span>
+          <input name="place" type="text" autocomplete="address-level2" placeholder="Your place" data-i18n-placeholder="yourPlace" required minlength="2">
           <small class="field-error"></small>
         </label>
         <label class="consent">
           <input type="checkbox" name="consent" required>
           <span class="checkmark" aria-hidden="true"></span>
-          <span>ശില്പശാലയെക്കുറിച്ച് എന്നെ ബന്ധപ്പെടാൻ സമ്മതിക്കുന്നു. <b>*</b></span>
+          <span><span data-i18n="contactConsent">I agree to be contacted about the workshop.</span> <b>*</b></span>
         </label>
         <small class="field-error consent-error"></small>
-        <button class="button submit-button" type="submit">രജിസ്ട്രേഷൻ അയയ്ക്കുക <span aria-hidden="true">→</span></button>
-        <p class="eligibility-note" id="eligibility-note">ശില്പശാലാ ദിവസമായ 2026 ഡിസംബർ 27-ന് സ്ത്രീകൾക്ക് 18 വയസ്സും പുരുഷന്മാർക്ക് 21 വയസ്സും പൂർത്തിയായിരിക്കണം.</p>
+        <button class="button submit-button" type="submit" data-i18n="submitRegistration">Submit registration</button>
+        <p class="eligibility-note" id="eligibility-note" data-i18n="eligibility">On December 27, 2026, women must be 18+ and men must be 21+.</p>
         <p class="form-footnote" id="form-status" role="status" aria-live="polite" hidden></p>
         <div class="form-success" id="form-success" role="status" aria-live="polite" hidden>
-          <span aria-hidden="true">✿</span><strong>നന്ദി!</strong>
-          <p>നിങ്ങളുടെ രജിസ്ട്രേഷൻ ലഭിച്ചു. നന്ദി!</p>
-          <button type="button" class="edit-registration">വിവരങ്ങൾ തിരുത്തുക</button>
+          <span aria-hidden="true">✿</span><strong data-i18n="thanks">Thank you!</strong>
+          <p data-i18n="registrationReceived">Your registration has been received.</p>
+          <button type="button" class="edit-registration" data-i18n="editRegistration">Edit my details</button>
         </div>
       </form>
-      <p class="register-close">സ്നേഹത്തിനും കാരുണ്യത്തിനും ഇടമൊരുക്കാം.</p>
+      <p class="register-close" data-i18n="closingLine">Make room for love and compassion.</p>
       </section>
     </dialog>
   </main>
-  <footer><a class="footer-brand" href="#home">മഹബ്ബ <span aria-hidden="true">✿</span></a><span>സ്നേഹത്തോടെ ഒരുക്കിയത്</span></footer>
+  <footer><a class="footer-brand" href="#home"><span data-i18n="mahabba">Mahabba</span> <span aria-hidden="true">✿</span></a><span data-i18n="madeWithLove">Made with care</span></footer>
   <script src="/config.js"></script>
 </body>
 </html>

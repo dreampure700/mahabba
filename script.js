@@ -1,4 +1,5 @@
 const form = document.querySelector('#registration-form');
+const t = key => window.MahabbaLanguage?.t(key) ?? key;
 const success = document.querySelector('#form-success');
 const consentError = document.querySelector('.consent-error');
 const formStatus = document.querySelector('#form-status');
@@ -21,11 +22,9 @@ registrationDialog.addEventListener('close', () => {
   document.body.classList.remove('dialog-open');
   openRegistrationButton.focus();
 });
-window.setTimeout(openRegistrationModal, 350);
-
 const eventStartsAt = new Date('2026-12-27T09:00:00+05:30');
 const eventEndsAt = new Date('2026-12-27T16:00:00+05:30');
-const numberFormat = new Intl.NumberFormat('ml-IN', { minimumIntegerDigits: 2, useGrouping: false });
+const formatNumber = value => new Intl.NumberFormat(window.MahabbaLanguage?.code === 'ml' ? 'ml-IN' : 'en-IN', { minimumIntegerDigits: 2, useGrouping: false }).format(value);
 const countdown = {
   days: document.querySelector('#days'),
   hours: document.querySelector('#hours'),
@@ -38,21 +37,21 @@ function updateCountdown() {
   const now = Date.now();
   if (now >= eventEndsAt.getTime()) {
     Object.values(countdown).forEach((element) => { element.textContent = '00'; });
-    eventStatus.textContent = 'ശില്പശാല സമാപിച്ചു.';
+    eventStatus.textContent = t('eventEnded');
     eventStatus.hidden = false;
     return;
   }
   if (now >= eventStartsAt.getTime()) {
     Object.values(countdown).forEach((element) => { element.textContent = '00'; });
-    eventStatus.textContent = 'ശില്പശാല ഇപ്പോൾ നടക്കുന്നു.';
+    eventStatus.textContent = t('eventNow');
     eventStatus.hidden = false;
     return;
   }
   const remaining = eventStartsAt.getTime() - now;
-  countdown.days.textContent = numberFormat.format(Math.floor(remaining / 86_400_000));
-  countdown.hours.textContent = numberFormat.format(Math.floor((remaining % 86_400_000) / 3_600_000));
-  countdown.minutes.textContent = numberFormat.format(Math.floor((remaining % 3_600_000) / 60_000));
-  countdown.seconds.textContent = numberFormat.format(Math.floor((remaining % 60_000) / 1_000));
+  countdown.days.textContent = formatNumber(Math.floor(remaining / 86_400_000));
+  countdown.hours.textContent = formatNumber(Math.floor((remaining % 86_400_000) / 3_600_000));
+  countdown.minutes.textContent = formatNumber(Math.floor((remaining % 3_600_000) / 60_000));
+  countdown.seconds.textContent = formatNumber(Math.floor((remaining % 60_000) / 1_000));
 }
 updateCountdown();
 window.setInterval(updateCountdown, 1000);
@@ -77,14 +76,14 @@ form.addEventListener('submit', (event) => {
       valid = false;
       input.closest('.field').classList.add('invalid');
       const label = input.closest('.field').childNodes[0].textContent.trim();
-      const message = input.validity.typeMismatch ? 'ശരിയായ ഇമെയിൽ വിലാസം നൽകുക.'
-        : input.validity.tooShort ? 'കുറച്ചുകൂടി വിവരങ്ങൾ നൽകുക.'
-        : `${label} നൽകേണ്ടതാണ്.`;
+      const message = input.validity.typeMismatch ? t('invalidEmail')
+        : input.validity.tooShort ? t('moreDetails')
+        : t('requiredField').replace('{field}', label);
       input.closest('.field').querySelector('.field-error').textContent = message;
     }
   });
   if (!form.elements.consent.checked) {
-    consentError.textContent = 'ബന്ധപ്പെടാനുള്ള സമ്മതം നൽകുക.';
+    consentError.textContent = t('consentRequired');
     valid = false;
   }
   if (!valid) {
@@ -93,7 +92,7 @@ form.addEventListener('submit', (event) => {
   }
   const endpoint = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
   if (!endpoint) {
-    formStatus.textContent = 'രജിസ്ട്രേഷൻ സേവനം ഇപ്പോൾ സജ്ജമല്ല. ദയവായി സംഘാടകരെ ബന്ധപ്പെടുക.';
+    formStatus.textContent = t('registrationUnavailable');
     formStatus.hidden = false;
     return;
   }
@@ -112,7 +111,7 @@ form.addEventListener('submit', (event) => {
     responseFrame = document.createElement('iframe');
     responseFrame.id = 'registration-response-frame';
     responseFrame.name = 'registration-response-frame';
-    responseFrame.title = 'രജിസ്ട്രേഷൻ പ്രതികരണം';
+    responseFrame.title = t('registrationResponse');
     responseFrame.hidden = true;
     document.body.append(responseFrame);
   }
@@ -120,7 +119,7 @@ form.addEventListener('submit', (event) => {
   form.method = 'post';
   form.target = responseFrame.name;
   submitButton.disabled = true;
-  submitButton.textContent = 'അയയ്ക്കുന്നു…';
+  submitButton.textContent = t('sending');
   form.submit();
 });
 
@@ -128,12 +127,12 @@ window.addEventListener('message', (event) => {
   const data = event.data;
   if (!data || data.type !== 'mahabba-registration' || data.submissionId !== form.elements.submissionId?.value) return;
   submitButton.disabled = false;
-  submitButton.innerHTML = 'രജിസ്ട്രേഷൻ അയയ്ക്കുക <span aria-hidden="true">→</span>';
+  submitButton.textContent = t('submitRegistration');
   if (data.ok) {
     success.hidden = false;
     success.querySelector('strong').focus?.();
   } else {
-    formStatus.textContent = 'രജിസ്ട്രേഷൻ അയയ്ക്കാൻ കഴിഞ്ഞില്ല. നമ്പറുകളും വിവരങ്ങളും പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.';
+    formStatus.textContent = t('submissionFailed');
     formStatus.hidden = false;
   }
 });
@@ -190,9 +189,7 @@ function checkWorkshopAge() {
   const minimumAge = registrationSex.value === 'female' ? 18 : 21;
   if (age >= minimumAge) return true;
   registrationDob.closest('.field').classList.add('invalid');
-  registrationDob.closest('.field').querySelector('.field-error').textContent = registrationSex.value === 'female'
-    ? '2026 ഡിസംബർ 27-ന് 18 വയസ്സ് പൂർത്തിയായിരിക്കണം.'
-    : '2026 ഡിസംബർ 27-ന് 21 വയസ്സ് പൂർത്തിയായിരിക്കണം.';
+  registrationDob.closest('.field').querySelector('.field-error').textContent = t(registrationSex.value === 'female' ? 'femaleAgeError' : 'maleAgeError');
   return false;
 }
 
@@ -253,9 +250,9 @@ form.addEventListener('submit', (event) => {
     valid = false;
     control.closest('.field').classList.add('invalid');
     const label = control.closest('.field').childNodes[0].textContent.trim();
-    const message = control.validity.patternMismatch ? 'ശരിയായ നമ്പർ നൽകുക.'
-      : control.validity.tooShort ? 'കുറച്ചുകൂടി വിവരങ്ങൾ നൽകുക.'
-      : label + ' നൽകേണ്ടതാണ്.';
+    const message = control.validity.patternMismatch ? t('validNumber')
+      : control.validity.tooShort ? t('moreDetails')
+      : t('requiredField').replace('{field}', label);
     control.closest('.field').querySelector('.field-error').textContent = message;
   });
   if (!checkWorkshopAge()) valid = false;
@@ -281,8 +278,6 @@ function checkWorkshopAge() {
     return true;
   }
   registrationDob.closest('.field').classList.add('invalid');
-  registrationDob.closest('.field').querySelector('.field-error').textContent = registrationSex.value === 'female'
-    ? '2026 ഡിസംബർ 27-ന് 18 വയസ്സ് പൂർത്തിയായിരിക്കണം.'
-    : '2026 ഡിസംബർ 27-ന് 21 വയസ്സ് പൂർത്തിയായിരിക്കണം.';
+  registrationDob.closest('.field').querySelector('.field-error').textContent = t(registrationSex.value === 'female' ? 'femaleAgeError' : 'maleAgeError');
   return false;
 }

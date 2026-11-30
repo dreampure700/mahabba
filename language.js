@@ -1,0 +1,118 @@
+(() => {
+  const messages = {
+    en: {
+      pageTitle: 'Mahabba — Pre-Marital Workshop',
+      pageDescription: 'Mahabba pre-marital workshop — begin your next chapter with care and wisdom.',
+      newUpdate: 'A new update is available', refreshNow: 'Refresh now', dismissUpdate: 'Dismiss update',
+      adminLogin: 'Admin login', logoAlt: 'Mahabba floral logo', registrationResponse: 'Registration response',
+      ayah: 'And We created you in pairs.', ayahReference: 'Surah An-Naba · 78:8',
+      workshopDetails: 'Workshop details', eventDate: 'Sunday, December 27, 2026', eventTime: '9:00 AM – 4:00 PM',
+      eventZone: '· India time', eventVenue: 'Venue to be announced', countdownLabel: 'Time until the workshop begins',
+      days: 'Days', hours: 'Hours', minutes: 'Minutes', seconds: 'Seconds', registerNow: 'Register Now',
+      closeRegistration: 'Close registration', registerKicker: 'Your next chapter starts here',
+      registerTitle: 'Register for the', workshopTitle: 'Workshop', name: 'Name', yourName: 'Your name',
+      gender: 'Gender', choose: 'Choose', female: 'Female', male: 'Male', dob: 'Date of birth',
+      mobile: 'Mobile number', sameWhatsapp: 'My WhatsApp number is the same', whatsapp: 'WhatsApp number',
+      district: 'District', chooseDistrict: 'Choose district', place: 'Place', yourPlace: 'Your place',
+      districtThiruvananthapuram: 'Thiruvananthapuram', districtKollam: 'Kollam',
+      districtPathanamthitta: 'Pathanamthitta', districtAlappuzha: 'Alappuzha', districtKottayam: 'Kottayam',
+      districtIdukki: 'Idukki', districtErnakulam: 'Ernakulam', districtThrissur: 'Thrissur',
+      districtPalakkad: 'Palakkad', districtMalappuram: 'Malappuram', districtKozhikode: 'Kozhikode',
+      districtWayanad: 'Wayanad', districtKannur: 'Kannur', districtKasaragod: 'Kasaragod',
+      contactConsent: 'I agree to be contacted about the workshop.', submitRegistration: 'Submit registration',
+      eligibility: 'On December 27, 2026, women must be 18+ and men must be 21+.', thanks: 'Thank you!',
+      registrationReceived: 'Your registration has been received.', editRegistration: 'Edit my details',
+      closingLine: 'Make room for love and compassion.', mahabba: 'Mahabba', madeWithLove: 'Made with care',
+      eventEnded: 'The workshop has ended.', eventNow: 'The workshop is happening now.',
+      invalidEmail: 'Please enter a valid email address.', moreDetails: 'Please enter a little more information.',
+      requiredField: 'Please enter {field}.', validNumber: 'Please enter a valid number.', consentRequired: 'Please agree to be contacted.',
+      registrationUnavailable: 'Registration is not available right now. Please contact the organizers.',
+      sending: 'Sending…', submissionFailed: 'Could not send your registration. Check your details and try again.',
+      femaleAgeError: 'Women must be at least 18 by December 27, 2026.',
+      maleAgeError: 'Men must be at least 21 by December 27, 2026.',
+      switchToMalayalam: 'Switch to Malayalam', switchToEnglish: 'Switch to English',
+    },
+    ml: {
+      pageTitle: 'മഹബ്ബ — വിവാഹപൂർവ ശില്പശാല',
+      pageDescription: 'മഹബ്ബയുടെ വിവാഹപൂർവ ശില്പശാല — സ്നേഹത്തോടെയും അറിവോടെയും പുതിയ ജീവിതത്തിലേക്ക്.',
+      newUpdate: 'പുതിയ അപ്ഡേറ്റ് ലഭ്യമാണ്', refreshNow: 'ഇപ്പോൾ പുതുക്കുക', dismissUpdate: 'അപ്ഡേറ്റ് അറിയിപ്പ് അടയ്ക്കുക',
+      adminLogin: 'അഡ്മിൻ ലോഗിൻ', logoAlt: 'മഹബ്ബയുടെ പുഷ്പലോഗോ', registrationResponse: 'രജിസ്ട്രേഷൻ പ്രതികരണം',
+      ayah: 'നിങ്ങളെ നാം ഇണകളായി സൃഷ്ടിച്ചു.', ayahReference: 'സൂറത്ത് അൻ-നബഅ് · 78:8',
+      workshopDetails: 'ശില്പശാലാ വിവരങ്ങൾ', eventDate: '2026 ഡിസംബർ 27 · ഞായർ', eventTime: 'രാവിലെ 9 – വൈകിട്ട് 4',
+      eventZone: '· ഇന്ത്യൻ സമയം', eventVenue: 'വേദി ഉടൻ അറിയിക്കും', countdownLabel: 'ശില്പശാല തുടങ്ങാൻ ശേഷിക്കുന്ന സമയം',
+      days: 'ദിവസം', hours: 'മണിക്കൂർ', minutes: 'മിനിറ്റ്', seconds: 'സെക്കൻഡ്', registerNow: 'ഇപ്പോൾ രജിസ്റ്റർ ചെയ്യൂ',
+      closeRegistration: 'രജിസ്ട്രേഷൻ അടയ്ക്കുക', registerKicker: 'നിങ്ങളുടെ അടുത്ത അധ്യായത്തിലേക്ക്',
+      registerTitle: 'പങ്കെടുക്കാൻ', workshopTitle: 'രജിസ്റ്റർ ചെയ്യൂ', name: 'പേര്', yourName: 'നിങ്ങളുടെ പേര്',
+      gender: 'ലിംഗം', choose: 'തിരഞ്ഞെടുക്കുക', female: 'സ്ത്രീ', male: 'പുരുഷൻ', dob: 'ജനനത്തീയതി',
+      mobile: 'മൊബൈൽ നമ്പർ', sameWhatsapp: 'വാട്സ്ആപ്പ് നമ്പറും ഇതുതന്നെ', whatsapp: 'വാട്സ്ആപ്പ് നമ്പർ',
+      district: 'ജില്ല', chooseDistrict: 'ജില്ല തിരഞ്ഞെടുക്കുക', place: 'സ്ഥലം', yourPlace: 'നിങ്ങളുടെ സ്ഥലം',
+      districtThiruvananthapuram: 'തിരുവനന്തപുരം', districtKollam: 'കൊല്ലം', districtPathanamthitta: 'പത്തനംതിട്ട',
+      districtAlappuzha: 'ആലപ്പുഴ', districtKottayam: 'കോട്ടയം', districtIdukki: 'ഇടുക്കി',
+      districtErnakulam: 'എറണാകുളം', districtThrissur: 'തൃശ്ശൂർ', districtPalakkad: 'പാലക്കാട്',
+      districtMalappuram: 'മലപ്പുറം', districtKozhikode: 'കോഴിക്കോട്', districtWayanad: 'വയനാട്',
+      districtKannur: 'കണ്ണൂർ', districtKasaragod: 'കാസർഗോഡ്',
+      contactConsent: 'ശില്പശാലയെക്കുറിച്ച് എന്നെ ബന്ധപ്പെടാൻ സമ്മതിക്കുന്നു.', submitRegistration: 'രജിസ്ട്രേഷൻ അയയ്ക്കുക',
+      eligibility: '2026 ഡിസംബർ 27-ന് സ്ത്രീകൾക്ക് 18 വയസ്സും പുരുഷന്മാർക്ക് 21 വയസ്സും പൂർത്തിയായിരിക്കണം.',
+      thanks: 'നന്ദി!', registrationReceived: 'നിങ്ങളുടെ രജിസ്ട്രേഷൻ ലഭിച്ചു.', editRegistration: 'വിവരങ്ങൾ തിരുത്തുക',
+      closingLine: 'സ്നേഹത്തിനും കാരുണ്യത്തിനും ഇടമൊരുക്കാം.', mahabba: 'മഹബ്ബ', madeWithLove: 'സ്നേഹത്തോടെ ഒരുക്കിയത്',
+      eventEnded: 'ശില്പശാല സമാപിച്ചു.', eventNow: 'ശില്പശാല ഇപ്പോൾ നടക്കുന്നു.',
+      invalidEmail: 'ശരിയായ ഇമെയിൽ വിലാസം നൽകുക.', moreDetails: 'കുറച്ചുകൂടി വിവരങ്ങൾ നൽകുക.',
+      requiredField: '{field} നൽകേണ്ടതാണ്.', validNumber: 'ശരിയായ നമ്പർ നൽകുക.', consentRequired: 'ബന്ധപ്പെടാനുള്ള സമ്മതം നൽകുക.',
+      registrationUnavailable: 'രജിസ്ട്രേഷൻ സേവനം ഇപ്പോൾ സജ്ജമല്ല. ദയവായി സംഘാടകരെ ബന്ധപ്പെടുക.',
+      sending: 'അയയ്ക്കുന്നു…', submissionFailed: 'രജിസ്ട്രേഷൻ അയയ്ക്കാൻ കഴിഞ്ഞില്ല. വിവരങ്ങൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
+      femaleAgeError: '2026 ഡിസംബർ 27-ന് 18 വയസ്സ് പൂർത്തിയായിരിക്കണം.',
+      maleAgeError: '2026 ഡിസംബർ 27-ന് 21 വയസ്സ് പൂർത്തിയായിരിക്കണം.',
+      switchToMalayalam: 'മലയാളത്തിലേക്ക് മാറുക', switchToEnglish: 'ഇംഗ്ലീഷിലേക്ക് മാറുക',
+    },
+  };
+
+  let current = 'en';
+  try {
+    current = localStorage.getItem('mahabba-language') === 'ml' ? 'ml' : 'en';
+  } catch (_) {}
+
+  function t(key) {
+    return messages[current][key] ?? messages.en[key] ?? key;
+  }
+
+  function apply() {
+    document.documentElement.lang = current;
+    document.title = t('pageTitle');
+    const description = document.querySelector('meta[name="description"]');
+    if (description) description.content = t('pageDescription');
+    document.querySelectorAll('[data-i18n]').forEach((element) => {
+      element.textContent = t(element.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+      element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((element) => {
+      element.setAttribute('aria-label', t(element.dataset.i18nAria));
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((element) => {
+      element.title = t(element.dataset.i18nTitle);
+    });
+    document.querySelectorAll('[data-i18n-alt]').forEach((element) => {
+      element.alt = t(element.dataset.i18nAlt);
+    });
+    const toggle = document.querySelector('#language-toggle');
+    if (toggle) {
+      toggle.textContent = current === 'en' ? 'മലയാളം' : 'English';
+      toggle.setAttribute('aria-label', t(current === 'en' ? 'switchToMalayalam' : 'switchToEnglish'));
+    }
+    document.dispatchEvent(new CustomEvent('mahabba-language-change', { detail: { language: current } }));
+  }
+
+  const toggle = document.querySelector('#language-toggle');
+  toggle?.addEventListener('click', () => {
+    current = current === 'en' ? 'ml' : 'en';
+    try { localStorage.setItem('mahabba-language', current); } catch (_) {}
+    apply();
+  });
+
+  window.MahabbaLanguage = {
+    t,
+    get code() { return current; },
+  };
+  apply();
+})();
