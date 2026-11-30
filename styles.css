@@ -28,7 +28,9 @@ button, input, select { font: inherit; }
 .admin-login { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid #e7d0d6; border-radius: 50%; color: var(--berry); background: #fffaf9e8; transition: background .2s, transform .2s; }
 .admin-login:hover { background: #f7e9ec; transform: translateY(-1px); }
 .admin-login:focus-visible { outline: 3px solid #97466555; outline-offset: 3px; }
-.admin-login svg { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.admin-login svg { display: block; width: 24px; height: 24px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.admin-login .admin-person,.admin-login .admin-gear { fill: currentColor; stroke: none; }
+.admin-login .admin-gear-hole { fill: var(--paper); }
 .update-banner { position: fixed; z-index: 20; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: min(480px, calc(100vw - 32px)); margin: 0 auto; padding: 10px 12px; display: flex; align-items: center; gap: 9px; border: 1px solid #e8ced7; border-radius: 14px; background: #fffdfc; box-shadow: 0 12px 36px #39212b26; color: var(--ink); }
 .update-banner[hidden] { display: none; }
 .update-banner > span { flex: 1; color: var(--berry-deep); font-size: 12px; font-weight: 600; }
