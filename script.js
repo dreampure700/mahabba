@@ -196,37 +196,6 @@ function checkWorkshopAge() {
   return false;
 }
 
-// Install prompt for browsers that support an in-page install action.
-const installButton = document.querySelector('#install-app');
-const installHelpDialog = document.querySelector('#install-help-dialog');
-const closeInstallHelpButton = document.querySelector('#close-install-help');
-let deferredInstallPrompt = null;
-const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-if (isStandalone) installButton.hidden = true;
-window.addEventListener('beforeinstallprompt', (event) => {
-  event.preventDefault();
-  deferredInstallPrompt = event;
-  if (!isStandalone) installButton.hidden = false;
-});
-installButton.addEventListener('click', async () => {
-  if (!deferredInstallPrompt) {
-    installHelpDialog.showModal();
-    return;
-  }
-  deferredInstallPrompt.prompt();
-  const choice = await deferredInstallPrompt.userChoice;
-  if (choice.outcome === 'accepted') installButton.hidden = true;
-  deferredInstallPrompt = null;
-});
-closeInstallHelpButton.addEventListener('click', () => installHelpDialog.close());
-installHelpDialog.addEventListener('click', (event) => {
-  if (event.target === installHelpDialog) installHelpDialog.close();
-});
-window.addEventListener('appinstalled', () => {
-  installButton.hidden = true;
-  deferredInstallPrompt = null;
-});
-
 // A waiting service worker exposes an explicit refresh action instead of replacing an open page silently.
 const updateBanner = document.querySelector('#update-banner');
 const applyUpdateButton = document.querySelector('#apply-update');
