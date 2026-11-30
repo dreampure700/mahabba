@@ -27,14 +27,9 @@
     <section class="login-card" id="login-card">
       <p class="eyebrow">മഹബ്ബ · അഡ്മിൻ</p>
       <h1>രജിസ്ട്രേഷൻ ഡാഷ്ബോർഡ്</h1>
-      <p>Enter your admin username and password to open the registration dashboard.</p>
       <form id="login-form">
-        <label>Username
-          <input id="admin-username" name="username" type="text" required minlength="3" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false">
-        </label>
-        <label>Password
-          <input id="admin-password" name="password" type="password" required minlength="14" maxlength="256" autocomplete="current-password">
-        </label>
+        <input id="admin-username" name="username" type="text" placeholder="Username" aria-label="Username" required minlength="3" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <input id="admin-password" name="password" type="password" placeholder="Password" aria-label="Password" required minlength="14" maxlength="256" autocomplete="current-password">
         <button class="primary-button" id="login-button" type="submit">Log in <span aria-hidden="true">→</span></button>
       </form>
       <p class="login-error" id="login-error" role="alert" hidden></p>
