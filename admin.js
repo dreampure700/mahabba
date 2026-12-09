@@ -44,7 +44,7 @@ const scopedPasswordInput = document.querySelector('#scoped-password');
 const saveScopedUserBtn = document.querySelector('#save-scoped-user-btn');
 const scopedUserStatus = document.querySelector('#scoped-user-status');
 const scopedUsersList = document.querySelector('#scoped-users-list');
-const DEFAULT_CAMPAIGN_TEMPLATE = 'Assalamu Alaikum {name},\n\nWisdom Youth Thrissur ഒരുക്കുന്ന Mahabba Pre-Marital Workshop-ലേക്ക് സ്നേഹപൂർവ്വം ക്ഷണിക്കുന്നു.\nതീയതി: 2026 ഡിസംബർ 27 (ഞായർ)\nരജിസ്ട്രേഷൻ: https://mahabbatsr.vercel.app';
+const DEFAULT_CAMPAIGN_TEMPLATE = '';
 const bottomNav = document.querySelector('#admin-bottom-nav');
 const bottomNavItems = [...document.querySelectorAll('.bottom-nav-item')];
 let allDelegates = [];
@@ -111,7 +111,8 @@ async function postAppsScript(action, fields = {}) {
     payload.set(name, String(value));
   });
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 20000);
+  const timeoutMs = action === 'importCampaign' || action === 'generateScopedUsers' ? 60000 : 20000;
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -168,7 +169,8 @@ function renderStats(stats) {
   applyScopeUi(stats.scope);
   allCampaign = Array.isArray(stats.campaign) ? stats.campaign : [];
   if (campaignTemplateInput && !campaignTemplateInput.dataset.dirty) {
-    campaignTemplateInput.value = stats.campaignTemplate || localStorage.getItem('mahabba-campaign-template') || DEFAULT_CAMPAIGN_TEMPLATE;
+    const savedTpl = stats.campaignTemplate || localStorage.getItem('mahabba-campaign-template') || '';
+    campaignTemplateInput.value = savedTpl.includes('Wisdom Youth Thrissur ഒരുക്കുന്ന Mahabba') ? '' : savedTpl;
   }
   if (currentScope.role === 'admin') {
     const total = stats.total || 0;
@@ -413,12 +415,15 @@ document.querySelector('#trash-cards')?.addEventListener('click', event => {
 delegateSearch?.addEventListener('input', () => renderDelegates(allDelegates));
 
 function getCampaignTemplate() {
-  return String(campaignTemplateInput?.value || DEFAULT_CAMPAIGN_TEMPLATE).trim() || DEFAULT_CAMPAIGN_TEMPLATE;
+  return String(campaignTemplateInput?.value || '').trim();
 }
 
 function buildCampaignMessage(name) {
-  const displayName = String(name || '').trim() || 'Suhruthe';
-  return getCampaignTemplate().replace(/\{name\}/gi, displayName);
+  const tpl = getCampaignTemplate();
+  if (!tpl) return '';
+  const displayName = String(name || '').trim();
+  if (/\{name\}/i.test(tpl)) return tpl.replace(/\{name\}/gi, displayName);
+  return displayName ? `${displayName},\n\n${tpl}` : tpl;
 }
 
 function syncCampaignFilters() {
@@ -489,7 +494,8 @@ function renderCampaign() {
       const membersHtml = members.map(m => {
         const telHref = sanitizeTel(m.phone);
         const waDigits = sanitizeWhatsapp(m.whatsapp || m.phone);
-        const waHref = waDigits ? `https://wa.me/${escapeHtml(waDigits)}?text=${encodeURIComponent(buildCampaignMessage(m.name))}` : '';
+        const msg = buildCampaignMessage(m.name);
+        const waHref = waDigits ? (msg ? `https://wa.me/${escapeHtml(waDigits)}?text=${encodeURIComponent(msg)}` : `https://wa.me/${escapeHtml(waDigits)}`) : '';
         const callBtn = telHref ? `<a class="delegate-action call-action" href="tel:${escapeHtml(telHref)}">${ICONS.phone}<span>${escapeHtml(m.phone)}</span></a>` : '';
         const waBtn = waHref ? `<a class="delegate-action whatsapp-action" href="${waHref}" target="_blank" rel="noopener noreferrer">${ICONS.whatsapp}<span>WhatsApp</span></a>` : '';
         const waToggle = `<button type="button" class="delegate-action ${m.whatsappSent ? 'campaign-done-wa' : 'campaign-todo-btn'}" data-campaign-field="whatsappSent" data-value="${m.whatsappSent ? 'No' : 'Yes'}" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.check}<span>${m.whatsappSent ? 'WhatsApp Sent' : 'Mark WhatsApp Sent'}</span></button>`;

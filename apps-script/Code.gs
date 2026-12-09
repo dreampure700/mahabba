@@ -10,6 +10,7 @@ const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ല�
 const APP_ORIGIN = 'https://mahabbatsr.vercel.app';
 const ADMIN_SESSION_SECONDS = 3600;
 const PASSWORD_HASH_ROUNDS = 400;
+const SCOPED_HASH_ROUNDS = 120;
 const LEGACY_HASH_ROUNDS = 10000;
 
 function doGet(e) {
@@ -591,7 +592,7 @@ function generateScopedUsers_(form, requestId) {
     const uname = existingScopeKey[key] || uniqueUsername('zone.' + (slug(zone) || digestText_(zone).slice(0, 8)));
     const pwd = makePassword(zone);
     const salt = Utilities.getUuid() + Utilities.getUuid();
-    users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true, role: 'zone', zone: zone, unit: '' };
+    users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, SCOPED_HASH_ROUNDS), rounds: SCOPED_HASH_ROUNDS, active: true, role: 'zone', zone: zone, unit: '' };
     generated.push({ role: 'zone', zone: zone, unit: '', username: uname, password: pwd });
   });
 
@@ -606,7 +607,7 @@ function generateScopedUsers_(form, requestId) {
     const uname = existingScopeKey[key] || uniqueUsername(base);
     const pwd = makePassword(info.unit);
     const salt = Utilities.getUuid() + Utilities.getUuid();
-    users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true, role: 'unit', zone: info.zone, unit: info.unit };
+    users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, SCOPED_HASH_ROUNDS), rounds: SCOPED_HASH_ROUNDS, active: true, role: 'unit', zone: info.zone, unit: info.unit };
     generated.push({ role: 'unit', zone: info.zone, unit: info.unit, username: uname, password: pwd });
   });
 
