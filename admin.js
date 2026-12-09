@@ -495,7 +495,13 @@ function parseCsvText(text) {
   if (row.some(v => v !== '')) rows.push(row);
   if (rows.length < 2) return [];
   const headers = rows[0].map(h => h.toLowerCase().replace(/[\s_-]+/g, ''));
-  const findCol = candidates => headers.findIndex(h => candidates.some(c => h === c || h.includes(c)));
+  const findCol = candidates => {
+    for (const c of candidates) {
+      const exact = headers.findIndex(h => h === c);
+      if (exact >= 0) return exact;
+    }
+    return headers.findIndex(h => candidates.some(c => h.includes(c)));
+  };
   const nameIdx = findCol(['name', 'fullname', 'member', 'delegate', 'പേര്']);
   const phoneIdx = findCol(['phone', 'mobile', 'phonenumber', 'mobilenumber', 'contact', 'number', 'ഫോൺ']);
   const waIdx = findCol(['whatsapp', 'whatsappnumber', 'wa']);
