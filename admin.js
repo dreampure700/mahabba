@@ -188,7 +188,11 @@ function renderDailyHistory(rows) {
 }
 
 function sanitizeTel(phone) {
-  const cleaned = String(phone || '').replace(/[^+\d]/g, '');
+  const raw = String(phone || '').trim();
+  let cleaned = raw.replace(/[^+\d]/g, '');
+  if (!cleaned.startsWith('+') && (/^(91|971)\s/.test(raw) || (cleaned.length === 12 && /^(91|971)/.test(cleaned)))) {
+    cleaned = `+${cleaned}`;
+  }
   return cleaned.replace(/\D/g, '').length >= 7 ? cleaned : '';
 }
 
@@ -406,7 +410,7 @@ function renderCampaign() {
     if (statusVal === 'waSent' && !c.whatsappSent) return false;
     if (statusVal === 'callPending' && c.callMade) return false;
     if (statusVal === 'callMade' && !c.callMade) return false;
-    if (query && ![c.name, c.phone, c.whatsapp, c.zone, c.unit].some(v => String(v || '').toLowerCase().includes(query))) return false;
+    if (query && ![c.name, c.phone, c.whatsapp, c.zone, c.unit, c.designation].some(v => String(v || '').toLowerCase().includes(query))) return false;
     return true;
   });
 
@@ -438,11 +442,13 @@ function renderCampaign() {
         const waBtn = waHref ? `<a class="delegate-action whatsapp-action" href="${waHref}" target="_blank" rel="noopener noreferrer">${ICONS.whatsapp}<span>WhatsApp</span></a>` : '';
         const waToggle = `<button type="button" class="delegate-action ${m.whatsappSent ? 'campaign-done-wa' : 'campaign-todo-btn'}" data-campaign-field="whatsappSent" data-value="${m.whatsappSent ? 'No' : 'Yes'}" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.check}<span>${m.whatsappSent ? 'WhatsApp Sent' : 'Mark WhatsApp Sent'}</span></button>`;
         const callToggle = `<button type="button" class="delegate-action ${m.callMade ? 'campaign-done-call' : 'campaign-todo-btn'}" data-campaign-field="callMade" data-value="${m.callMade ? 'No' : 'Yes'}" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.phone}<span>${m.callMade ? 'Call Made' : 'Mark Call Made'}</span></button>`;
+        const desigLine = m.designation ? `<p class="campaign-designation">${escapeHtml(m.designation)}</p>` : '';
         return `<article class="delegate-card campaign-card${m.whatsappSent && m.callMade ? ' is-done' : ''}">
           <div class="delegate-card-top">
             <strong class="delegate-name">${escapeHtml(m.name || 'Unnamed')}</strong>
             <span class="delegate-badge">${escapeHtml(m.unit)}</span>
           </div>
+          ${desigLine}
           <div class="delegate-actions">${callBtn}${waBtn}${waToggle}${callToggle}</div>
         </article>`;
       }).join('');
@@ -495,13 +501,15 @@ function parseCsvText(text) {
   const waIdx = findCol(['whatsapp', 'whatsappnumber', 'wa']);
   const zoneIdx = findCol(['zone', 'mandalam', 'area', 'സോൺ', 'മേഖല']);
   const unitIdx = findCol(['unit', 'branch', 'place', 'യൂണിറ്റ്']);
+  const desigIdx = findCol(['completedesignation', 'designation']);
   return rows.slice(1).map(cols => {
     const name = nameIdx >= 0 ? cols[nameIdx] || '' : cols[0] || '';
     const phone = phoneIdx >= 0 ? cols[phoneIdx] || '' : cols[1] || '';
     const whatsapp = waIdx >= 0 ? cols[waIdx] || '' : phone;
     const zone = zoneIdx >= 0 ? cols[zoneIdx] || '' : 'Other';
     const unit = unitIdx >= 0 ? cols[unitIdx] || '' : 'General';
-    return { name, phone, whatsapp, zone, unit };
+    const designation = desigIdx >= 0 ? cols[desigIdx] || '' : '';
+    return { name, phone, whatsapp, zone, unit, designation };
   }).filter(item => item.name || item.phone);
 }
 

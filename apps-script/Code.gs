@@ -5,7 +5,7 @@ const TRASH_TAB = 'Trash';
 const CAMPAIGN_TAB = 'Campaign';
 const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR'];
 const TRASH_HEADERS = ['Deleted At'].concat(HEADERS);
-const CAMPAIGN_HEADERS = ['Contact ID', 'Name', 'Phone', 'WhatsApp', 'Zone', 'Unit', 'WhatsApp Sent', 'Call Made', 'Updated At'];
+const CAMPAIGN_HEADERS = ['Contact ID', 'Name', 'Phone', 'WhatsApp', 'Zone', 'Unit', 'WhatsApp Sent', 'Call Made', 'Updated At', 'Designation'];
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
 const APP_ORIGIN = 'https://mahabbatsr.vercel.app';
 const ADMIN_SESSION_SECONDS = 3600;
@@ -261,7 +261,8 @@ function readCampaignItems_() {
       unit: String(row[5] || '').replace(/^'/, '').trim() || 'General',
       whatsappSent: String(row[6] || '').trim() === 'Yes',
       callMade: String(row[7] || '').trim() === 'Yes',
-      updatedAt: row[8] instanceof Date ? Utilities.formatDate(row[8], TIME_ZONE, 'dd MMM, hh:mm a') : String(row[8] || '')
+      updatedAt: row[8] instanceof Date ? Utilities.formatDate(row[8], TIME_ZONE, 'dd MMM, hh:mm a') : String(row[8] || ''),
+      designation: String(row[9] || '').replace(/^'/, '').trim()
     });
   });
   return items;
@@ -288,9 +289,10 @@ function importCampaign_(form, requestId) {
     const whatsapp = clean_(entry.whatsapp, 30) || phone;
     const zone = clean_(entry.zone, 80) || 'Other';
     const unit = clean_(entry.unit, 80) || 'General';
+    const designation = clean_(entry.designation, 160);
     if (!name && !phone) return;
     const id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-    rowsToAppend.push([id, safeCell_(name), safeCell_(phone), safeCell_(whatsapp), safeCell_(zone), safeCell_(unit), 'No', 'No', '']);
+    rowsToAppend.push([id, safeCell_(name), safeCell_(phone), safeCell_(whatsapp), safeCell_(zone), safeCell_(unit), 'No', 'No', '', safeCell_(designation)]);
   });
   if (!rowsToAppend.length) {
     return adminResponse_({ action: 'importCampaign', ok: false, requestId: requestId, error: 'ശരിയായ പേര്/ഫോൺ നമ്പർ കണ്ടെത്താനായില്ല.' });
