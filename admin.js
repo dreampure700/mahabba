@@ -726,12 +726,12 @@ scopedRoleSelect?.addEventListener('change', syncScopedUserSelects);
 scopedZoneSelect?.addEventListener('change', () => {
   syncScopedUserSelects();
   if (scopedRoleSelect?.value === 'zone' && scopedZoneSelect.value && !scopedUsernameInput.value.trim()) {
-    scopedUsernameInput.value = `zone.${scopedZoneSelect.value.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`;
+    scopedUsernameInput.value = `z.${scopedZoneSelect.value.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12)}`;
   }
 });
 scopedUnitSelect?.addEventListener('change', () => {
   if (scopedRoleSelect?.value === 'unit' && scopedUnitSelect.value) {
-    scopedUsernameInput.value = `unit.${scopedUnitSelect.value.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`;
+    scopedUsernameInput.value = scopedUnitSelect.value.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12);
   }
 });
 

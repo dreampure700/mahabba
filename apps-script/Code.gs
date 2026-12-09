@@ -50,7 +50,7 @@ function adminLogin_(form, requestId) {
   if (attempts >= 8) {
     return adminResponse_({ action: 'adminLogin', ok: false, requestId: requestId, error: 'Too many attempts. Try again later.' });
   }
-  if (password.length < 14 || password.length > 256) {
+  if (password.length < 8 || password.length > 256) {
     cache.put(attemptKey, String(attempts + 1), 900);
     return adminResponse_({ action: 'adminLogin', ok: false, requestId: requestId, error: 'Invalid username or password.' });
   }
@@ -514,8 +514,8 @@ function saveScopedUser_(form, requestId) {
   if (!/^[a-z0-9._@-]{3,64}$/.test(username)) {
     return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'യൂസർനെയിം 3–64 അക്ഷരങ്ങൾ ആയിരിക്കണം (a-z, 0-9, ., _, -, @).' });
   }
-  if (password.length < 14 || password.length > 256) {
-    return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'പാസ്‌വേഡ് കുറഞ്ഞത് 14 അക്ഷരങ്ങൾ വേണം.' });
+  if (password.length < 8 || password.length > 256) {
+    return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'പാസ്‌വേഡ് കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ വേണം.' });
   }
   const users = readAdminUsers_();
   const existing = users[username];
@@ -562,24 +562,25 @@ function generateScopedUsers_(form, requestId) {
     if (u.role === 'unit') existingScopeKey['unit:' + u.zone + '|||' + u.unit] = uname;
   });
 
-  const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 24);
-  const titlePart = text => String(text || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || 'Mahabba';
+  const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12);
+  const titlePart = text => {
+    const clean = String(text || '').replace(/[^A-Za-z0-9]/g, '');
+    return (clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase()).slice(0, 4) || 'Mhba';
+  };
   const makePassword = label => {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + ':' + Utilities.getUuid());
     let suffix = '';
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       suffix += chars.charAt((bytes[i] & 0xff) % chars.length);
     }
-    const base = titlePart(label);
-    const pwd = base + '@26#' + suffix;
-    return pwd.length >= 14 ? pwd : pwd + 'Mk92';
+    return titlePart(label) + '@' + suffix;
   };
   const uniqueUsername = base => {
-    let candidate = base.slice(0, 60);
+    let candidate = (base.length >= 3 ? base : base + '01').slice(0, 20);
     let n = 2;
     while (users[candidate] && (!overwrite || (users[candidate].role !== 'zone' && users[candidate].role !== 'unit'))) {
-      candidate = base.slice(0, 56) + '.' + n;
+      candidate = base.slice(0, 16) + n;
       n++;
     }
     return candidate;
@@ -589,7 +590,9 @@ function generateScopedUsers_(form, requestId) {
   Object.keys(zones).sort().forEach(zone => {
     const key = 'zone:' + zone;
     if (!overwrite && existingScopeKey[key]) return;
-    const uname = existingScopeKey[key] || uniqueUsername('zone.' + (slug(zone) || digestText_(zone).slice(0, 8)));
+    const base = 'z.' + (slug(zone) || digestText_(zone).slice(0, 6));
+    if (overwrite && existingScopeKey[key]) delete users[existingScopeKey[key]];
+    const uname = uniqueUsername(base);
     const pwd = makePassword(zone);
     const salt = Utilities.getUuid() + Utilities.getUuid();
     users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, SCOPED_HASH_ROUNDS), rounds: SCOPED_HASH_ROUNDS, active: true, role: 'zone', zone: zone, unit: '' };
@@ -600,11 +603,12 @@ function generateScopedUsers_(form, requestId) {
     const info = units[uKey];
     const key = 'unit:' + info.zone + '|||' + info.unit;
     if (!overwrite && existingScopeKey[key]) return;
-    let base = 'unit.' + (slug(info.unit) || digestText_(info.unit).slice(0, 8));
-    if (users[base] && (!existingScopeKey[key] || existingScopeKey[key] !== base)) {
-      base = 'unit.' + slug(info.zone).slice(0, 8) + '.' + (slug(info.unit) || digestText_(info.unit).slice(0, 8));
+    if (overwrite && existingScopeKey[key]) delete users[existingScopeKey[key]];
+    let base = slug(info.unit) || digestText_(info.unit).slice(0, 6);
+    if (users[base]) {
+      base = slug(info.unit).slice(0, 8) + slug(info.zone).slice(0, 3);
     }
-    const uname = existingScopeKey[key] || uniqueUsername(base);
+    const uname = uniqueUsername(base);
     const pwd = makePassword(info.unit);
     const salt = Utilities.getUuid() + Utilities.getUuid();
     users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, SCOPED_HASH_ROUNDS), rounds: SCOPED_HASH_ROUNDS, active: true, role: 'unit', zone: info.zone, unit: info.unit };
