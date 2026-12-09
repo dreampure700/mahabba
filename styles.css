@@ -301,6 +301,7 @@ button, input, select { font: inherit; }
 .form-success p { color: var(--muted); font-size: 13px; }
 .payment-box { width: 100%; margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff9f7; display: grid; gap: 10px; text-align: center; }
 .payment-box .payment-title { margin: 0; color: var(--deep); font-size: 14px; font-weight: 700; }
+.payment-box .payment-seat-note { margin: 0; padding: 7px 10px; border-radius: 9px; background: #fff; color: var(--ink); font-size: 12px; line-height: 1.55; }
 .upi-button { width: 100%; text-decoration: none; }
 .upi-id-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px dashed var(--line); border-radius: 10px; background: #fff; font-size: 12px; color: var(--ink); }
 .upi-id-row code { font-family: ui-monospace, monospace; font-weight: 700; color: var(--deep); word-break: break-all; }
