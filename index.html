@@ -146,6 +146,21 @@
         <div class="form-success" id="form-success" role="status" aria-live="polite" hidden>
           <span aria-hidden="true">✿</span><strong data-i18n="thanks">Thank you!</strong>
           <p data-i18n="registrationReceived">Your registration has been received.</p>
+          <div class="payment-box" id="payment-box">
+            <p class="payment-title" data-i18n="payFeeTitle">Complete registration fee · ₹1,200</p>
+            <a class="button upi-button" id="upi-pay-link" href="#" hidden data-i18n="payViaUpi">Pay ₹1,200 via UPI</a>
+            <div class="upi-id-row" id="upi-id-row" hidden>
+              <span>UPI ID: <code id="upi-id-text"></code></span>
+              <button type="button" class="copy-upi" id="copy-upi" data-i18n="copyUpi">Copy</button>
+            </div>
+            <p class="payment-pending-note" id="payment-pending-note" hidden data-i18n="upiPendingNote">UPI details will be available shortly.</p>
+            <div class="utr-row">
+              <input id="utr-input" type="text" maxlength="40" placeholder="Enter UTR / Transaction ID" data-i18n-placeholder="utrPlaceholder" aria-label="UTR / Transaction ID">
+              <button type="button" class="utr-submit" id="utr-submit" data-i18n="saveUtr">Save UTR</button>
+            </div>
+            <small class="utr-status" id="utr-status" role="status" aria-live="polite"></small>
+            <a class="whatsapp-confirm" id="whatsapp-confirm" href="#" target="_blank" rel="noopener noreferrer" hidden data-i18n="sendWhatsappProof">Send payment screenshot on WhatsApp</a>
+          </div>
         </div>
       </form>
       <p class="register-close" data-i18n="closingLine">Make room for love and compassion.</p>

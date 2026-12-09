@@ -2,7 +2,7 @@ const EVENT_DATE = new Date(Date.UTC(2026, 11, 27));
 const TIME_ZONE = 'Asia/Kolkata';
 const DATA_TAB = 'Mahabba Data';
 const TRASH_TAB = 'Trash';
-const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent'];
+const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR'];
 const TRASH_HEADERS = ['Deleted At'].concat(HEADERS);
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
 const APP_ORIGIN = 'https://mahabbatsr.vercel.app';
@@ -25,6 +25,8 @@ function doPost(e) {
   if (action === 'deleteDelegate') return deleteDelegate_(form, requestId);
   if (action === 'restoreDelegate') return restoreDelegate_(form, requestId);
   if (action === 'purgeDelegate') return purgeDelegate_(form, requestId);
+  if (action === 'updatePaymentStatus') return updatePaymentStatus_(form, requestId);
+  if (action === 'submitUtr') return submitUtr_(form);
   if (action === 'register') return registerSubmission_(form);
   return adminResponse_({ action: action || 'unknown', ok: false, requestId: requestId, error: 'Unknown request.' });
 }
@@ -130,8 +132,13 @@ function registerSubmission_(form) {
         return registrationResponse_({ type: 'mahabba-registration', ok: true, submissionId: submissionId });
       }
       const sheet = dataSheet_();
-      sheet.appendRow([new Date(), safeCell_(name), sex, dob, age, safeCell_(phone), safeCell_(whatsapp), district, safeCell_(place), 'Yes']);
-      if (submissionId) cache.put('submission:' + submissionId, 'saved', 21600);
+      const submittedAt = new Date();
+      const rowValues = [submittedAt, safeCell_(name), sex, dob, age, safeCell_(phone), safeCell_(whatsapp), district, safeCell_(place), 'Yes', 'Pending', ''];
+      sheet.appendRow(rowValues);
+      if (submissionId) {
+        cache.put('submission:' + submissionId, 'saved', 21600);
+        cache.put('submission-key:' + submissionId, delegateRowKey_(rowValues, 0), 21600);
+      }
     } finally {
       lock.releaseLock();
     }
@@ -152,7 +159,7 @@ function getStats_() {
   const placeMap = {};
   const ageMap = { '18–20 വയസ്സ്': 0, '21–25 വയസ്സ്': 0, '26–30 വയസ്സ്': 0, '31–35 വയസ്സ്': 0, '36 വയസ്സും മുകളിൽ': 0 };
   const delegates = [];
-  let male = 0, female = 0, todayCount = 0, monthCount = 0, last7Days = 0;
+  let male = 0, female = 0, todayCount = 0, monthCount = 0, last7Days = 0, paidCount = 0, pendingCount = 0;
   const dayStart = new Date(today + 'T00:00:00+05:30');
   const weekStart = new Date(dayStart.getTime() - 6 * 86400000);
   rows.forEach((row, index) => {
@@ -174,6 +181,10 @@ function getStats_() {
     const ageLabel = age < 21 ? '18–20 വയസ്സ്' : age < 26 ? '21–25 വയസ്സ്' : age < 31 ? '26–30 വയസ്സ്' : age < 36 ? '31–35 വയസ്സ്' : '36 വയസ്സും മുകളിൽ';
     if (ageMap[ageLabel] !== undefined) ageMap[ageLabel]++;
     const dobText = row[3] instanceof Date ? Utilities.formatDate(row[3], TIME_ZONE, 'yyyy-MM-dd') : String(row[3] || '');
+    const paymentStatus = String(row[10] || '').trim() || 'Pending';
+    const paymentUtr = String(row[11] || '').replace(/^'/, '').trim();
+    if (paymentStatus === 'Paid') paidCount++;
+    else pendingCount++;
     delegates.push({
       rowNumber: index + 2,
       rowKey: delegateRowKey_(row, 0),
@@ -185,7 +196,9 @@ function getStats_() {
       phone: String(row[5] || '').replace(/^'/, '').trim(),
       whatsapp: String(row[6] || '').replace(/^'/, '').trim(),
       district: district,
-      place: place.replace(/^'/, '')
+      place: place.replace(/^'/, ''),
+      paymentStatus: paymentStatus,
+      paymentUtr: paymentUtr
     });
   });
   const trash = readTrashItems_();
@@ -205,6 +218,7 @@ function getStats_() {
   const elapsedDays = firstDate ? Math.max(1, Math.floor((dayStart.getTime() - new Date(firstDate + 'T00:00:00+05:30').getTime()) / 86400000) + 1) : 0;
   return {
     total: total, today: todayCount, sex: { male: male, female: female }, thisMonth: monthCount, last7Days: last7Days,
+    paidCount: paidCount, pendingCount: pendingCount,
     activeDistricts: Object.values(districtMap).filter(count => count > 0).length,
     activePlaces: Object.keys(placeMap).length,
     ageBands: Object.keys(ageMap).map(label => ({ label: label, count: ageMap[label] })),
@@ -239,7 +253,9 @@ function readTrashItems_() {
       phone: String(row[6] || '').replace(/^'/, '').trim(),
       whatsapp: String(row[7] || '').replace(/^'/, '').trim(),
       district: String(row[8] || ''),
-      place: String(row[9] || '').replace(/^'/, '').trim()
+      place: String(row[9] || '').replace(/^'/, '').trim(),
+      paymentStatus: String(row[11] || '').trim() || 'Pending',
+      paymentUtr: String(row[12] || '').replace(/^'/, '').trim()
     });
   });
   return items.reverse();
@@ -321,6 +337,61 @@ function restoreDelegate_(form, requestId) {
     return adminResponse_({ action: 'restoreDelegate', ok: true, requestId: requestId, stats: getStats_() });
   } catch (_) {
     return adminResponse_({ action: 'restoreDelegate', ok: false, requestId: requestId, error: 'തിരിച്ചെടുക്കാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function submitUtr_(form) {
+  const submissionId = clean_(form.submissionId, 80);
+  const utr = clean_(form.utr, 40).replace(/\s+/g, '');
+  if (!submissionId || !/^[A-Za-z0-9_-]{6,40}$/.test(utr)) {
+    return registrationResponse_({ type: 'mahabba-utr', ok: false, submissionId: submissionId });
+  }
+  const cache = CacheService.getScriptCache();
+  const rowKey = cache.get('submission-key:' + submissionId);
+  if (!rowKey) {
+    return registrationResponse_({ type: 'mahabba-utr', ok: false, submissionId: submissionId });
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = dataSheet_();
+    const rowIndex = findRowByKey_(sheet, HEADERS.length, 0, rowKey, 0);
+    if (!rowIndex) {
+      return registrationResponse_({ type: 'mahabba-utr', ok: false, submissionId: submissionId });
+    }
+    const currentStatus = String(sheet.getRange(rowIndex, 11).getValue() || '').trim();
+    if (currentStatus !== 'Paid') {
+      sheet.getRange(rowIndex, 11).setValue('UTR Submitted');
+    }
+    sheet.getRange(rowIndex, 12).setValue(safeCell_(utr));
+    return registrationResponse_({ type: 'mahabba-utr', ok: true, submissionId: submissionId });
+  } catch (_) {
+    return registrationResponse_({ type: 'mahabba-utr', ok: false, submissionId: submissionId });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updatePaymentStatus_(form, requestId) {
+  const auth = requireAdmin_(form, 'updatePaymentStatus', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const rowKey = clean_(form.rowKey, 80);
+  const preferredRow = Number(form.rowNumber || 0);
+  const nextStatus = clean_(form.paymentStatus, 20) === 'Paid' ? 'Paid' : 'Pending';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = dataSheet_();
+    const rowIndex = findRowByKey_(sheet, HEADERS.length, 0, rowKey, preferredRow);
+    if (!rowIndex) {
+      return adminResponse_({ action: 'updatePaymentStatus', ok: false, requestId: requestId, error: 'രജിസ്ട്രേഷൻ കണ്ടെത്താനായില്ല.' });
+    }
+    sheet.getRange(rowIndex, 11).setValue(nextStatus);
+    return adminResponse_({ action: 'updatePaymentStatus', ok: true, requestId: requestId, stats: getStats_() });
+  } catch (_) {
+    return adminResponse_({ action: 'updatePaymentStatus', ok: false, requestId: requestId, error: 'പേയ്‌മെന്റ് സ്റ്റാറ്റസ് മാറ്റാൻ കഴിഞ്ഞില്ല.' });
   } finally {
     lock.releaseLock();
   }

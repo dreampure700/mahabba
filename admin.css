@@ -64,6 +64,13 @@ a { color:inherit; text-decoration:none; }
 .whatsapp-action { background:#1f7a4c; color:#fff; }
 .delete-action,.purge-action { border:1px solid #ecc6cb; background:#fff4f5; color:#a53442; }
 .restore-action { border:1px solid #cfe2d7; background:#f2faf5; color:#1f7a4c; }
+.delegate-badges { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; }
+.payment-pill { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+.payment-pill.paid { background:#e7f6ed; color:#1f7a4c; }
+.payment-pill.utr { background:#fff5df; color:#9a6700; }
+.payment-pill.pending { background:#f8ebed; color:#8f5869; }
+.paid-toggle-action { border:1px solid #cfe2d7; background:#f2faf5; color:#1f7a4c; }
+.pending-toggle-action { border:1px solid var(--line); background:#fff; color:var(--muted); }
 .delegate-action:disabled { opacity:.6; cursor:wait; }
 .settings-note { margin:0 0 14px; color:var(--muted); font-size:13px; }
 .trash-count-pill { padding:3px 11px; border-radius:999px; background:var(--rose); color:var(--deep); font-size:12px; font-weight:700; }

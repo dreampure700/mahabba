@@ -4,6 +4,18 @@ const success = document.querySelector('#form-success');
 const consentError = document.querySelector('.consent-error');
 const formStatus = document.querySelector('#form-status');
 const submitButton = form.querySelector('.submit-button');
+const upiPayLink = document.querySelector('#upi-pay-link');
+const upiIdRow = document.querySelector('#upi-id-row');
+const upiIdText = document.querySelector('#upi-id-text');
+const copyUpiButton = document.querySelector('#copy-upi');
+const paymentPendingNote = document.querySelector('#payment-pending-note');
+const utrInput = document.querySelector('#utr-input');
+const utrSubmitButton = document.querySelector('#utr-submit');
+const utrStatus = document.querySelector('#utr-status');
+const whatsappConfirmLink = document.querySelector('#whatsapp-confirm');
+let lastSubmissionId = '';
+let lastRegistrantName = '';
+let lastRegistrantPhone = '';
 const registrationDialog = document.querySelector('#registration-dialog');
 const openRegistrationButton = document.querySelector('#open-registration');
 const closeRegistrationButton = document.querySelector('#close-registration');
@@ -117,6 +129,10 @@ form.addEventListener('submit', async (event) => {
     if (!response.ok || !data?.ok || data.submissionId !== submissionId) {
       throw new Error('Submission failed');
     }
+    lastSubmissionId = submissionId;
+    lastRegistrantName = form.elements.name.value.trim();
+    lastRegistrantPhone = form.elements.phone.value.trim();
+    setupPaymentActions();
     success.hidden = false;
     success.querySelector('strong').focus?.();
   } catch (_) {
@@ -126,6 +142,86 @@ form.addEventListener('submit', async (event) => {
     window.clearTimeout(timeout);
     submitButton.disabled = false;
     submitButton.textContent = t('submitRegistration');
+  }
+});
+
+function setupPaymentActions() {
+  const cfg = window.MAHABBA_PAYMENT_CONFIG || {};
+  const amount = Number(cfg.amount) > 0 ? Number(cfg.amount) : 1200;
+  const upiId = String(cfg.upiId || '').trim();
+  const upiName = String(cfg.upiName || 'Mahabba Workshop').trim();
+  const waRaw = String(cfg.whatsappNumber || '').replace(/\D/g, '');
+  const waDigits = waRaw.length === 10 ? `91${waRaw}` : waRaw;
+
+  if (upiId) {
+    const note = `Mahabba Workshop - ${lastRegistrantName || 'Registration'}`.slice(0, 60);
+    const params = new URLSearchParams({ pa: upiId, pn: upiName, am: String(amount), cu: 'INR', tn: note });
+    upiPayLink.href = `upi://pay?${params.toString()}`;
+    upiPayLink.hidden = false;
+    upiIdText.textContent = upiId;
+    upiIdRow.hidden = false;
+    paymentPendingNote.hidden = true;
+  } else {
+    upiPayLink.hidden = true;
+    upiIdRow.hidden = true;
+    paymentPendingNote.hidden = false;
+  }
+
+  if (waDigits.length >= 7) {
+    const utrVal = utrInput.value.trim();
+    const lines = [
+      `Assalamu alaikum, I registered for Mahabba Workshop (Fee: ₹${amount}).`,
+      `Name: ${lastRegistrantName}`,
+      `Mobile: ${lastRegistrantPhone}`,
+      utrVal ? `UTR / Ref: ${utrVal}` : '',
+    ].filter(Boolean).join('\n');
+    whatsappConfirmLink.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(lines)}`;
+    whatsappConfirmLink.hidden = false;
+  } else {
+    whatsappConfirmLink.hidden = true;
+  }
+}
+
+copyUpiButton?.addEventListener('click', async () => {
+  const upiId = upiIdText?.textContent?.trim();
+  if (!upiId) return;
+  try {
+    await navigator.clipboard.writeText(upiId);
+    copyUpiButton.textContent = t('copiedUpi');
+    window.setTimeout(() => { copyUpiButton.textContent = t('copyUpi'); }, 2000);
+  } catch (_) {}
+});
+
+utrSubmitButton?.addEventListener('click', async () => {
+  const utr = utrInput.value.trim().replace(/\s+/g, '');
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(utr)) {
+    utrStatus.textContent = t('utrInvalid');
+    utrStatus.className = 'utr-status error';
+    return;
+  }
+  const endpoint = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
+  if (!endpoint || !lastSubmissionId) {
+    utrStatus.textContent = t('utrFailed');
+    utrStatus.className = 'utr-status error';
+    return;
+  }
+  utrSubmitButton.disabled = true;
+  utrSubmitButton.textContent = t('savingUtr');
+  utrStatus.textContent = '';
+  try {
+    const payload = new URLSearchParams({ action: 'submitUtr', submissionId: lastSubmissionId, utr });
+    const response = await fetch(endpoint, { method: 'POST', body: payload });
+    const data = await response.json();
+    if (!response.ok || !data?.ok) throw new Error('UTR save failed');
+    utrStatus.textContent = t('utrSaved');
+    utrStatus.className = 'utr-status ok';
+    setupPaymentActions();
+  } catch (_) {
+    utrStatus.textContent = t('utrFailed');
+    utrStatus.className = 'utr-status error';
+  } finally {
+    utrSubmitButton.disabled = false;
+    utrSubmitButton.textContent = t('saveUtr');
   }
 });
 

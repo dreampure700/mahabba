@@ -110,6 +110,8 @@ function renderStats(stats) {
   document.querySelector('#stats-grid').innerHTML = [
     card('ആകെ രജിസ്ട്രേഷൻ', total, 'എല്ലാ ദിവസങ്ങളും', true),
     card('ഇന്ന്', stats.today || 0, 'ഇന്നത്തെ തീയതി'),
+    card('പണമടച്ചവർ', stats.paidCount || 0, `₹${number.format((stats.paidCount || 0) * 1200)}`),
+    card('പണമടയ്ക്കാനുള്ളവർ', stats.pendingCount || 0, 'Pending / UTR'),
     card('പുരുഷൻ', male, `${total ? number.format(Math.round(male * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
     card('സ്ത്രീ', female, `${total ? number.format(Math.round(female * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
     card('ഈ മാസം', stats.thisMonth || 0, 'രജിസ്ട്രേഷൻ തീയതി പ്രകാരം'),
@@ -194,17 +196,29 @@ function renderDelegates(rows) {
     const waButton = waDigits
       ? `<a class="delegate-action whatsapp-action" href="https://wa.me/${escapeHtml(waDigits)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>`
       : '';
+    const paymentStatus = item.paymentStatus === 'Paid' ? 'Paid' : item.paymentStatus === 'UTR Submitted' ? 'UTR Submitted' : 'Pending';
+    const paymentClass = paymentStatus === 'Paid' ? 'paid' : paymentStatus === 'UTR Submitted' ? 'utr' : 'pending';
+    const paymentLabel = paymentStatus === 'Paid' ? '✓ Paid' : paymentStatus === 'UTR Submitted' ? 'UTR ലഭിച്ചു' : 'Pending';
+    const nextPaymentStatus = paymentStatus === 'Paid' ? 'Pending' : 'Paid';
+    const paymentButton = item.rowKey
+      ? `<button type="button" class="delegate-action ${paymentStatus === 'Paid' ? 'pending-toggle-action' : 'paid-toggle-action'}" data-action="updatePaymentStatus" data-payment="${nextPaymentStatus}" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${paymentStatus === 'Paid' ? '↺ Mark Pending' : '✓ Mark Paid'}</button>`
+      : '';
     const deleteButton = item.rowKey
       ? `<button type="button" class="delegate-action delete-action" data-action="deleteDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">🗑 ഡിലീറ്റ്</button>`
       : '';
+    const utrLine = item.paymentUtr ? `<p class="delegate-sub">UTR: <code>${escapeHtml(item.paymentUtr)}</code></p>` : '';
     return `<article class="delegate-card">
       <div class="delegate-card-top">
         <strong class="delegate-name">${escapeHtml(item.name)}</strong>
-        <span class="delegate-badge">${sexLabel} · ${number.format(item.age || 0)} വയസ്സ്</span>
+        <div class="delegate-badges">
+          <span class="payment-pill ${paymentClass}">${paymentLabel}</span>
+          <span class="delegate-badge">${sexLabel} · ${number.format(item.age || 0)} വയസ്സ്</span>
+        </div>
       </div>
       <p class="delegate-meta">${escapeHtml(item.district)} · ${escapeHtml(item.place)}</p>
       <p class="delegate-sub">ജനനത്തീയതി: ${escapeHtml(item.dob || '-')} · ${escapeHtml(item.submittedAt || '')}</p>
-      <div class="delegate-actions">${callButton}${waButton}${deleteButton}</div>
+      ${utrLine}
+      <div class="delegate-actions">${callButton}${waButton}${paymentButton}${deleteButton}</div>
     </article>`;
   }).join('');
 }
@@ -251,7 +265,9 @@ async function handleRowAction(button) {
   button.disabled = true;
   dashboardError.hidden = true;
   try {
-    const result = await postAppsScript(action, { sessionToken: token, rowKey, rowNumber });
+    const fields = { sessionToken: token, rowKey, rowNumber };
+    if (action === 'updatePaymentStatus') fields.paymentStatus = button.dataset.payment || 'Paid';
+    const result = await postAppsScript(action, fields);
     if (!result?.ok) {
       if (result?.code === 'UNAUTHORIZED') {
         sessionStorage.removeItem(SESSION_KEY);
