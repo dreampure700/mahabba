@@ -133,6 +133,7 @@ form.addEventListener('submit', async (event) => {
     lastRegistrantName = form.elements.name.value.trim();
     lastRegistrantPhone = form.elements.phone.value.trim();
     setupPaymentActions();
+    form.classList.add('is-submitted');
     success.hidden = false;
     success.querySelector('strong').focus?.();
   } catch (_) {
