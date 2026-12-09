@@ -3,5 +3,5 @@ window.MAHABBA_PAYMENT_CONFIG = {
   amount: 1200,
   upiId: '',
   upiName: 'Mahabba Workshop',
-  whatsappNumber: '',
+  whatsappNumber: '918891204370',
 };
