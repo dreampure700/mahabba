@@ -196,6 +196,7 @@ button, input, select { font: inherit; }
 .event-date span { color: #c0859b; }
 .event-zone { color: #988790; font-size: 12px; }
 .event-venue { color: #8a747f; font-size: 11px; }
+.event-fee { margin-top: 2px; color: var(--berry); font-size: 12px; font-weight: 600; }
 .button {
   width: min(100%, 340px);
   min-height: 50px;
@@ -263,6 +264,7 @@ button, input, select { font: inherit; }
 .field input:focus { border-color: #bb7b92; box-shadow: 0 0 0 3px #d793aa1a; }
 .field.invalid input, .field.invalid select { border-color: #b94c62; }
 .eligibility-note { margin: 10px 0 0; color: #8f7c85; font-size: 12px; line-height: 1.8; text-align: center; }
+.fee-note { margin-top: 4px; color: var(--berry); font-weight: 600; }
 .same-number { display: flex; align-items: center; gap: 9px; margin: -1px 0 13px; color: #796d75; font-size: 12px; line-height: 1.8; cursor: pointer; }
 .same-number input { position: absolute; opacity: 0; }
 .same-number input:focus-visible + .checkmark, .consent input:focus-visible + .checkmark { outline: 2px solid #bb7b92; outline-offset: 2px; }
