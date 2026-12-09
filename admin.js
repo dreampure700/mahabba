@@ -177,6 +177,27 @@ function sanitizeWhatsapp(phone) {
   return digits.length >= 7 ? digits : '';
 }
 
+const ICONS = {
+  male: '<svg class="gender-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="14" r="5"></circle><path d="M14 10l6-6M15 4h5v5"></path></svg>',
+  female: '<svg class="gender-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5"></circle><path d="M12 14v7M9 18h6"></path></svg>',
+  pin: '<svg class="meta-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.7 6-11a6 6 0 1 0-12 0c0 5.3 6 11 6 11Z"></path><circle cx="12" cy="10" r="2.2"></circle></svg>',
+  calendar: '<svg class="meta-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>',
+  clock: '<svg class="meta-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5V12l3 2"></path></svg>',
+  phone: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"></path></svg>',
+  whatsapp: '<svg class="btn-icon wa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5A8.5 8.5 0 0 1 7.7 19.1L4 20l1-3.6A8.5 8.5 0 1 1 20 11.5Z"></path><path d="M9.5 8.8c.2-.4.4-.4.6-.4h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.5-.1.7l-.5.6c.5.9 1.3 1.7 2.2 2.2l.6-.5c.2-.2.5-.2.7-.1l1.7.7c.3.1.4.3.4.5v.5c0 .2 0 .4-.4.6-.4.3-1.4.6-2.7.2-1.6-.6-3.4-2.1-4.5-3.8-1-1.6-1-2.7-.7-3.4Z"></path></svg>',
+  check: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"></path></svg>',
+  undo: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>',
+  trash: '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg>',
+  utr: '<svg class="meta-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M3 10h18M7 15h4"></path></svg>',
+};
+
+function formatDob(dob) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dob || '').trim());
+  if (!match) return dob || '-';
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return isNaN(date.getTime()) ? dob : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
 function renderDelegates(rows) {
   const target = document.querySelector('#delegate-cards');
   const query = String(delegateSearch?.value || '').trim().toLowerCase();
@@ -187,37 +208,46 @@ function renderDelegates(rows) {
     return;
   }
   target.innerHTML = filtered.map(item => {
-    const sexLabel = item.sex === 'female' ? 'സ്ത്രീ' : item.sex === 'male' ? 'പുരുഷൻ' : '-';
+    const isFemale = item.sex === 'female';
+    const isMale = item.sex === 'male';
+    const sexClass = isFemale ? 'is-female' : isMale ? 'is-male' : '';
+    const sexLabel = isFemale ? 'സ്ത്രീ' : isMale ? 'പുരുഷൻ' : '-';
+    const genderBadgeIcon = isFemale ? `<span class="gender-symbol female" title="സ്ത്രീ">${ICONS.female}</span>` : isMale ? `<span class="gender-symbol male" title="പുരുഷൻ">${ICONS.male}</span>` : '';
     const telHref = sanitizeTel(item.phone);
     const waDigits = sanitizeWhatsapp(item.whatsapp || item.phone);
     const callButton = telHref
-      ? `<a class="delegate-action call-action" href="tel:${escapeHtml(telHref)}">📞 Call · ${escapeHtml(item.phone)}</a>`
+      ? `<a class="delegate-action call-action" href="tel:${escapeHtml(telHref)}">${ICONS.phone}<span>${escapeHtml(item.phone)}</span></a>`
       : '';
     const waButton = waDigits
-      ? `<a class="delegate-action whatsapp-action" href="https://wa.me/${escapeHtml(waDigits)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>`
+      ? `<a class="delegate-action whatsapp-action" href="https://wa.me/${escapeHtml(waDigits)}" target="_blank" rel="noopener noreferrer">${ICONS.whatsapp}<span>WhatsApp</span></a>`
       : '';
     const paymentStatus = item.paymentStatus === 'Paid' ? 'Paid' : item.paymentStatus === 'UTR Submitted' ? 'UTR Submitted' : 'Pending';
     const paymentClass = paymentStatus === 'Paid' ? 'paid' : paymentStatus === 'UTR Submitted' ? 'utr' : 'pending';
     const paymentLabel = paymentStatus === 'Paid' ? '✓ Paid' : paymentStatus === 'UTR Submitted' ? 'UTR ലഭിച്ചു' : 'Pending';
     const nextPaymentStatus = paymentStatus === 'Paid' ? 'Pending' : 'Paid';
     const paymentButton = item.rowKey
-      ? `<button type="button" class="delegate-action ${paymentStatus === 'Paid' ? 'pending-toggle-action' : 'paid-toggle-action'}" data-action="updatePaymentStatus" data-payment="${nextPaymentStatus}" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${paymentStatus === 'Paid' ? '↺ Mark Pending' : '✓ Mark Paid'}</button>`
+      ? `<button type="button" class="delegate-action ${paymentStatus === 'Paid' ? 'pending-toggle-action' : 'paid-toggle-action'}" data-action="updatePaymentStatus" data-payment="${nextPaymentStatus}" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${paymentStatus === 'Paid' ? ICONS.undo : ICONS.check}<span>${paymentStatus === 'Paid' ? 'Mark Pending' : 'Mark Paid'}</span></button>`
       : '';
     const deleteButton = item.rowKey
-      ? `<button type="button" class="delegate-action delete-action" data-action="deleteDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">🗑 ഡിലീറ്റ്</button>`
+      ? `<button type="button" class="delegate-action delete-action" data-action="deleteDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${ICONS.trash}<span>ഡിലീറ്റ്</span></button>`
       : '';
-    const utrLine = item.paymentUtr ? `<p class="delegate-sub">UTR: <code>${escapeHtml(item.paymentUtr)}</code></p>` : '';
-    return `<article class="delegate-card">
+    const utrLine = item.paymentUtr ? `<span class="meta-chip utr-chip">${ICONS.utr}<span>UTR: <code>${escapeHtml(item.paymentUtr)}</code></span></span>` : '';
+    return `<article class="delegate-card ${sexClass}">
       <div class="delegate-card-top">
-        <strong class="delegate-name">${escapeHtml(item.name)}</strong>
+        <div class="delegate-identity">
+          <strong class="delegate-name">${escapeHtml(item.name)}</strong>${genderBadgeIcon}
+        </div>
         <div class="delegate-badges">
           <span class="payment-pill ${paymentClass}">${paymentLabel}</span>
           <span class="delegate-badge">${sexLabel} · ${number.format(item.age || 0)} വയസ്സ്</span>
         </div>
       </div>
-      <p class="delegate-meta">${escapeHtml(item.district)} · ${escapeHtml(item.place)}</p>
-      <p class="delegate-sub">ജനനത്തീയതി: ${escapeHtml(item.dob || '-')} · ${escapeHtml(item.submittedAt || '')}</p>
-      ${utrLine}
+      <div class="delegate-meta-row">
+        <span class="meta-chip location-chip">${ICONS.pin}<span>${escapeHtml(item.district)} · ${escapeHtml(item.place)}</span></span>
+        <span class="meta-chip dob-chip">${ICONS.calendar}<span>${escapeHtml(formatDob(item.dob))}</span></span>
+        <span class="meta-chip time-chip">${ICONS.clock}<span>${escapeHtml(item.submittedAt || '')}</span></span>
+        ${utrLine}
+      </div>
       <div class="delegate-actions">${callButton}${waButton}${paymentButton}${deleteButton}</div>
     </article>`;
   }).join('');
@@ -236,17 +266,27 @@ function renderTrash(rows) {
     return;
   }
   target.innerHTML = rows.map(item => {
-    const sexLabel = item.sex === 'female' ? 'സ്ത്രീ' : item.sex === 'male' ? 'പുരുഷൻ' : '-';
-    return `<article class="delegate-card trash-card">
+    const isFemale = item.sex === 'female';
+    const isMale = item.sex === 'male';
+    const sexClass = isFemale ? 'is-female' : isMale ? 'is-male' : '';
+    const sexLabel = isFemale ? 'സ്ത്രീ' : isMale ? 'പുരുഷൻ' : '-';
+    const genderBadgeIcon = isFemale ? `<span class="gender-symbol female" title="സ്ത്രീ">${ICONS.female}</span>` : isMale ? `<span class="gender-symbol male" title="പുരുഷൻ">${ICONS.male}</span>` : '';
+    return `<article class="delegate-card trash-card ${sexClass}">
       <div class="delegate-card-top">
-        <strong class="delegate-name">${escapeHtml(item.name)}</strong>
+        <div class="delegate-identity">
+          <strong class="delegate-name">${escapeHtml(item.name)}</strong>${genderBadgeIcon}
+        </div>
         <span class="delegate-badge">${sexLabel} · ${number.format(item.age || 0)} വയസ്സ്</span>
       </div>
-      <p class="delegate-meta">${escapeHtml(item.district)} · ${escapeHtml(item.place)} · ${escapeHtml(item.phone)}</p>
-      <p class="delegate-sub">ഡിലീറ്റ് ചെയ്തത്: ${escapeHtml(item.deletedAt || '-')}</p>
+      <div class="delegate-meta-row">
+        <span class="meta-chip location-chip">${ICONS.pin}<span>${escapeHtml(item.district)} · ${escapeHtml(item.place)}</span></span>
+        <span class="meta-chip dob-chip">${ICONS.calendar}<span>${escapeHtml(formatDob(item.dob))}</span></span>
+        <span class="meta-chip">${ICONS.phone}<span>${escapeHtml(item.phone)}</span></span>
+        <span class="meta-chip time-chip">${ICONS.clock}<span>ഡിലീറ്റ്: ${escapeHtml(item.deletedAt || '-')}</span></span>
+      </div>
       <div class="delegate-actions">
-        <button type="button" class="delegate-action restore-action" data-action="restoreDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">↺ തിരിച്ചെടുക്കുക</button>
-        <button type="button" class="delegate-action purge-action" data-action="purgeDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">✕ സ്ഥിരമായി ഡിലീറ്റ്</button>
+        <button type="button" class="delegate-action restore-action" data-action="restoreDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${ICONS.undo}<span>തിരിച്ചെടുക്കുക</span></button>
+        <button type="button" class="delegate-action purge-action" data-action="purgeDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${ICONS.trash}<span>സ്ഥിരമായി ഡിലീറ്റ്</span></button>
       </div>
     </article>`;
   }).join('');
