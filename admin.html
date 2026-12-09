@@ -61,6 +61,16 @@
           <div id="delegate-cards" class="delegate-grid"></div>
         </section>
       </div>
+      <div id="settings-view" hidden>
+        <section class="panel settings-panel">
+          <div class="panel-title delegate-header">
+            <div><p class="eyebrow">സെറ്റിംഗ്സ് · അക്കൗണ്ട്</p><h2>ട്രഷ് (Trash)</h2></div>
+            <span class="trash-count-pill" id="trash-count">0</span>
+          </div>
+          <p class="settings-note">ഡിലീറ്റ് ചെയ്ത രജിസ്ട്രേഷനുകൾ ഇവിടെയും Google Sheet-ലെ <strong>Trash</strong> ടാബിലേക്കും മാറും. ആവശ്യമെങ്കിൽ തിരിച്ചെടുക്കാം.</p>
+          <div id="trash-cards" class="delegate-grid"></div>
+        </section>
+      </div>
     </section>
   </main>
   <nav class="admin-bottom-nav" id="admin-bottom-nav" aria-label="അഡ്മിൻ വിഭാഗങ്ങൾ" hidden>
@@ -71,6 +81,10 @@
     <button class="bottom-nav-item" type="button" data-tab="delegates">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 19c.4-3.5 2.7-5.5 6-5.5s5.6 2 6 5.5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16.5 13.8c2.4.4 4.1 2 4.5 5.2"></path></svg>
       <span>രജിസ്റ്റർ ചെയ്തവർ</span>
+    </button>
+    <button class="bottom-nav-item" type="button" data-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
+      <span>സെറ്റിംഗ്സ് <b class="nav-trash-badge" id="trash-nav-badge" hidden>0</b></span>
     </button>
   </nav>
   <footer><span>മഹബ്ബ <span aria-hidden="true">✿</span></span><span>സ്നേഹത്തോടെ ഒരുക്കിയത്</span></footer>

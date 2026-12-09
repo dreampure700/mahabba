@@ -14,15 +14,19 @@ const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
 const delegateSearch = document.querySelector('#delegate-search');
 const dashboardView = document.querySelector('#dashboard-view');
 const delegatesView = document.querySelector('#delegates-view');
+const settingsView = document.querySelector('#settings-view');
+const trashCountPill = document.querySelector('#trash-count');
+const trashNavBadge = document.querySelector('#trash-nav-badge');
 const bottomNav = document.querySelector('#admin-bottom-nav');
 const bottomNavItems = [...document.querySelectorAll('.bottom-nav-item')];
 let allDelegates = [];
+let allTrash = [];
 let requestNumber = 0;
 
 function setActiveTab(tab) {
-  const showDelegates = tab === 'delegates';
-  dashboardView.hidden = showDelegates;
-  delegatesView.hidden = !showDelegates;
+  dashboardView.hidden = tab !== 'dashboard';
+  delegatesView.hidden = tab !== 'delegates';
+  settingsView.hidden = tab !== 'settings';
   bottomNavItems.forEach(button => {
     const active = button.dataset.tab === tab;
     button.classList.toggle('active', active);
@@ -121,7 +125,9 @@ function renderStats(stats) {
   renderDaily(stats.daily || []);
   renderDailyHistory(stats.dailyHistory || []);
   allDelegates = Array.isArray(stats.delegates) ? stats.delegates : [];
+  allTrash = Array.isArray(stats.trash) ? stats.trash : [];
   renderDelegates(allDelegates);
+  renderTrash(allTrash);
   document.querySelector('#updated-at').textContent = `അവസാനം പുതുക്കിയത് · ${stats.updatedAt || 'ഇപ്പോൾ'}`;
 }
 
@@ -188,6 +194,9 @@ function renderDelegates(rows) {
     const waButton = waDigits
       ? `<a class="delegate-action whatsapp-action" href="https://wa.me/${escapeHtml(waDigits)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>`
       : '';
+    const deleteButton = item.rowKey
+      ? `<button type="button" class="delegate-action delete-action" data-action="deleteDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">🗑 ഡിലീറ്റ്</button>`
+      : '';
     return `<article class="delegate-card">
       <div class="delegate-card-top">
         <strong class="delegate-name">${escapeHtml(item.name)}</strong>
@@ -195,10 +204,78 @@ function renderDelegates(rows) {
       </div>
       <p class="delegate-meta">${escapeHtml(item.district)} · ${escapeHtml(item.place)}</p>
       <p class="delegate-sub">ജനനത്തീയതി: ${escapeHtml(item.dob || '-')} · ${escapeHtml(item.submittedAt || '')}</p>
-      <div class="delegate-actions">${callButton}${waButton}</div>
+      <div class="delegate-actions">${callButton}${waButton}${deleteButton}</div>
     </article>`;
   }).join('');
 }
+
+function renderTrash(rows) {
+  const target = document.querySelector('#trash-cards');
+  const count = rows.length;
+  if (trashCountPill) trashCountPill.textContent = `${number.format(count)} പേർ`;
+  if (trashNavBadge) {
+    trashNavBadge.textContent = number.format(count);
+    trashNavBadge.hidden = count === 0;
+  }
+  if (!count) {
+    target.innerHTML = '<p class="stat-detail">ട്രഷ് നിലവിൽ കാലിയാണ്.</p>';
+    return;
+  }
+  target.innerHTML = rows.map(item => {
+    const sexLabel = item.sex === 'female' ? 'സ്ത്രീ' : item.sex === 'male' ? 'പുരുഷൻ' : '-';
+    return `<article class="delegate-card trash-card">
+      <div class="delegate-card-top">
+        <strong class="delegate-name">${escapeHtml(item.name)}</strong>
+        <span class="delegate-badge">${sexLabel} · ${number.format(item.age || 0)} വയസ്സ്</span>
+      </div>
+      <p class="delegate-meta">${escapeHtml(item.district)} · ${escapeHtml(item.place)} · ${escapeHtml(item.phone)}</p>
+      <p class="delegate-sub">ഡിലീറ്റ് ചെയ്തത്: ${escapeHtml(item.deletedAt || '-')}</p>
+      <div class="delegate-actions">
+        <button type="button" class="delegate-action restore-action" data-action="restoreDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">↺ തിരിച്ചെടുക്കുക</button>
+        <button type="button" class="delegate-action purge-action" data-action="purgeDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">✕ സ്ഥിരമായി ഡിലീറ്റ്</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+async function handleRowAction(button) {
+  const action = button.dataset.action;
+  const rowKey = button.dataset.key;
+  const rowNumber = button.dataset.row;
+  const name = button.dataset.name || 'ഈ രജിസ്ട്രേഷൻ';
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (!action || !rowKey || !token) return;
+  if (action === 'deleteDelegate' && !window.confirm(`${name} എന്ന ആളെ ട്രഷിലേക്ക് മാറ്റണോ?`)) return;
+  if (action === 'purgeDelegate' && !window.confirm(`${name} എന്ന ആളെ സ്ഥിരമായി ഡിലീറ്റ് ചെയ്യണോ? ഇത് പിന്നീട് തിരിച്ചെടുക്കാൻ കഴിയില്ല.`)) return;
+
+  button.disabled = true;
+  dashboardError.hidden = true;
+  try {
+    const result = await postAppsScript(action, { sessionToken: token, rowKey, rowNumber });
+    if (!result?.ok) {
+      if (result?.code === 'UNAUTHORIZED') {
+        sessionStorage.removeItem(SESSION_KEY);
+        showLogin('സെഷൻ അവസാനിച്ചു. വീണ്ടും ലോഗിൻ ചെയ്യുക.');
+        return;
+      }
+      throw new Error(result?.error || 'പ്രവർത്തനം പൂർത്തിയാക്കാൻ കഴിഞ്ഞില്ല.');
+    }
+    if (result.stats) renderStats(result.stats);
+  } catch (error) {
+    dashboardError.textContent = error.message || 'പ്രവർത്തനം പരാജയപ്പെട്ടു.';
+    dashboardError.hidden = false;
+    button.disabled = false;
+  }
+}
+
+document.querySelector('#delegate-cards')?.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (button) handleRowAction(button);
+});
+document.querySelector('#trash-cards')?.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (button) handleRowAction(button);
+});
 
 delegateSearch?.addEventListener('input', () => renderDelegates(allDelegates));
 

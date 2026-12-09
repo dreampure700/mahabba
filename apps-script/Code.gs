@@ -1,7 +1,9 @@
 const EVENT_DATE = new Date(Date.UTC(2026, 11, 27));
 const TIME_ZONE = 'Asia/Kolkata';
 const DATA_TAB = 'Mahabba Data';
+const TRASH_TAB = 'Trash';
 const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent'];
+const TRASH_HEADERS = ['Deleted At'].concat(HEADERS);
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
 const APP_ORIGIN = 'https://mahabbatsr.vercel.app';
 const ADMIN_SESSION_SECONDS = 3600;
@@ -20,6 +22,9 @@ function doPost(e) {
   if (action === 'adminLogin') return adminLogin_(form, requestId);
   if (action === 'adminStats') return adminStats_(form, requestId);
   if (action === 'adminLogout') return adminLogout_(form, requestId);
+  if (action === 'deleteDelegate') return deleteDelegate_(form, requestId);
+  if (action === 'restoreDelegate') return restoreDelegate_(form, requestId);
+  if (action === 'purgeDelegate') return purgeDelegate_(form, requestId);
   if (action === 'register') return registerSubmission_(form);
   return adminResponse_({ action: action || 'unknown', ok: false, requestId: requestId, error: 'Unknown request.' });
 }
@@ -150,7 +155,7 @@ function getStats_() {
   let male = 0, female = 0, todayCount = 0, monthCount = 0, last7Days = 0;
   const dayStart = new Date(today + 'T00:00:00+05:30');
   const weekStart = new Date(dayStart.getTime() - 6 * 86400000);
-  rows.forEach(row => {
+  rows.forEach((row, index) => {
     const submittedAt = row[0] instanceof Date ? row[0] : new Date(row[0]);
     if (isNaN(submittedAt.getTime())) return;
     const submittedDate = Utilities.formatDate(submittedAt, TIME_ZONE, 'yyyy-MM-dd');
@@ -170,6 +175,8 @@ function getStats_() {
     if (ageMap[ageLabel] !== undefined) ageMap[ageLabel]++;
     const dobText = row[3] instanceof Date ? Utilities.formatDate(row[3], TIME_ZONE, 'yyyy-MM-dd') : String(row[3] || '');
     delegates.push({
+      rowNumber: index + 2,
+      rowKey: delegateRowKey_(row, 0),
       submittedAt: Utilities.formatDate(submittedAt, TIME_ZONE, 'dd MMM yyyy, hh:mm a'),
       name: String(row[1] || '').replace(/^'/, '').trim(),
       sex: sex,
@@ -181,6 +188,7 @@ function getStats_() {
       place: place.replace(/^'/, '')
     });
   });
+  const trash = readTrashItems_();
   const total = male + female;
   const daily = [];
   for (let i = 13; i >= 0; i--) {
@@ -204,20 +212,168 @@ function getStats_() {
     averagePerDay: elapsedDays ? Math.round(total / elapsedDays * 10) / 10 : 0,
     peakDay: peak ? { date: peak, label: Utilities.formatDate(new Date(peak + 'T00:00:00+05:30'), TIME_ZONE, 'dd MMM yyyy'), count: dailyMap[peak] } : null,
     delegates: delegates.reverse(),
+    trash: trash,
     updatedAt: Utilities.formatDate(new Date(), TIME_ZONE, 'dd MMM yyyy, hh:mm a')
   };
 }
 
-function dataSheet_() {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(
+function readTrashItems_() {
+  const sheet = trashSheet_();
+  const lastRow = sheet.getLastRow();
+  const rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, TRASH_HEADERS.length).getValues() : [];
+  const items = [];
+  rows.forEach((row, index) => {
+    const deletedAt = row[0] instanceof Date ? row[0] : new Date(row[0]);
+    const submittedAt = row[1] instanceof Date ? row[1] : new Date(row[1]);
+    const dobText = row[4] instanceof Date ? Utilities.formatDate(row[4], TIME_ZONE, 'yyyy-MM-dd') : String(row[4] || '');
+    const age = Number(row[5]) || ageOn_(new Date(dobText + 'T00:00:00Z'), EVENT_DATE);
+    items.push({
+      rowNumber: index + 2,
+      rowKey: delegateRowKey_(row, 1),
+      deletedAt: isNaN(deletedAt.getTime()) ? '' : Utilities.formatDate(deletedAt, TIME_ZONE, 'dd MMM yyyy, hh:mm a'),
+      submittedAt: isNaN(submittedAt.getTime()) ? '' : Utilities.formatDate(submittedAt, TIME_ZONE, 'dd MMM yyyy, hh:mm a'),
+      name: String(row[2] || '').replace(/^'/, '').trim(),
+      sex: String(row[3] || '').toLowerCase(),
+      dob: dobText,
+      age: age,
+      phone: String(row[6] || '').replace(/^'/, '').trim(),
+      whatsapp: String(row[7] || '').replace(/^'/, '').trim(),
+      district: String(row[8] || ''),
+      place: String(row[9] || '').replace(/^'/, '').trim()
+    });
+  });
+  return items.reverse();
+}
+
+function delegateRowKey_(row, offset) {
+  const submitted = row[offset] instanceof Date ? row[offset].getTime() : String(row[offset] || '');
+  const name = String(row[offset + 1] || '').replace(/^'/, '').trim();
+  const phone = String(row[offset + 5] || '').replace(/^'/, '').trim();
+  return digestText_(submitted + '|' + name + '|' + phone);
+}
+
+function findRowByKey_(sheet, colCount, offset, targetKey, preferredRow) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2 || !targetKey) return 0;
+  if (preferredRow >= 2 && preferredRow <= lastRow) {
+    const candidate = sheet.getRange(preferredRow, 1, 1, colCount).getValues()[0];
+    if (delegateRowKey_(candidate, offset) === targetKey) return preferredRow;
+  }
+  const rows = sheet.getRange(2, 1, lastRow - 1, colCount).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    if (delegateRowKey_(rows[i], offset) === targetKey) return i + 2;
+  }
+  return 0;
+}
+
+function requireAdmin_(form, action, requestId) {
+  const token = String(form.sessionToken || '');
+  const username = getAdminSession_(token);
+  if (!username || !isAdminEnabled_(username)) {
+    if (token) CacheService.getScriptCache().remove('admin-session:' + digestText_(token));
+    return { errorResponse: adminResponse_({ action: action, ok: false, code: 'UNAUTHORIZED', requestId: requestId }) };
+  }
+  return { username: username };
+}
+
+function deleteDelegate_(form, requestId) {
+  const auth = requireAdmin_(form, 'deleteDelegate', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const rowKey = clean_(form.rowKey, 80);
+  const preferredRow = Number(form.rowNumber || 0);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const source = dataSheet_();
+    const rowIndex = findRowByKey_(source, HEADERS.length, 0, rowKey, preferredRow);
+    if (!rowIndex) {
+      return adminResponse_({ action: 'deleteDelegate', ok: false, requestId: requestId, error: 'രജിസ്ട്രേഷൻ കണ്ടെത്താനായില്ല.' });
+    }
+    const values = source.getRange(rowIndex, 1, 1, HEADERS.length).getValues()[0];
+    const trash = trashSheet_();
+    trash.appendRow([new Date()].concat(values));
+    source.deleteRow(rowIndex);
+    return adminResponse_({ action: 'deleteDelegate', ok: true, requestId: requestId, stats: getStats_() });
+  } catch (_) {
+    return adminResponse_({ action: 'deleteDelegate', ok: false, requestId: requestId, error: 'ട്രഷിലേക്ക് മാറ്റാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function restoreDelegate_(form, requestId) {
+  const auth = requireAdmin_(form, 'restoreDelegate', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const rowKey = clean_(form.rowKey, 80);
+  const preferredRow = Number(form.rowNumber || 0);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const trash = trashSheet_();
+    const rowIndex = findRowByKey_(trash, TRASH_HEADERS.length, 1, rowKey, preferredRow);
+    if (!rowIndex) {
+      return adminResponse_({ action: 'restoreDelegate', ok: false, requestId: requestId, error: 'ട്രഷിൽ ഈ വിവരം കണ്ടെത്താനായില്ല.' });
+    }
+    const values = trash.getRange(rowIndex, 2, 1, HEADERS.length).getValues()[0];
+    const dest = dataSheet_();
+    dest.appendRow(values);
+    trash.deleteRow(rowIndex);
+    return adminResponse_({ action: 'restoreDelegate', ok: true, requestId: requestId, stats: getStats_() });
+  } catch (_) {
+    return adminResponse_({ action: 'restoreDelegate', ok: false, requestId: requestId, error: 'തിരിച്ചെടുക്കാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function purgeDelegate_(form, requestId) {
+  const auth = requireAdmin_(form, 'purgeDelegate', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const rowKey = clean_(form.rowKey, 80);
+  const preferredRow = Number(form.rowNumber || 0);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const trash = trashSheet_();
+    const rowIndex = findRowByKey_(trash, TRASH_HEADERS.length, 1, rowKey, preferredRow);
+    if (!rowIndex) {
+      return adminResponse_({ action: 'purgeDelegate', ok: false, requestId: requestId, error: 'ട്രഷിൽ ഈ വിവരം കണ്ടെത്താനായില്ല.' });
+    }
+    trash.deleteRow(rowIndex);
+    return adminResponse_({ action: 'purgeDelegate', ok: true, requestId: requestId, stats: getStats_() });
+  } catch (_) {
+    return adminResponse_({ action: 'purgeDelegate', ok: false, requestId: requestId, error: 'സ്ഥിരമായി ഡിലീറ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function spreadsheet_() {
+  return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(
     PropertiesService.getScriptProperties().getProperty('MAHABBA_SHEET_ID') || '1ZPv-ZoHZexq3-ja82iF3xZ23l_BaOg2QSypXtpECbCs'
   );
+}
+
+function dataSheet_() {
+  const spreadsheet = spreadsheet_();
   let sheet = spreadsheet.getSheetByName(DATA_TAB);
   if (!sheet) sheet = spreadsheet.insertSheet(DATA_TAB);
   const cache = CacheService.getScriptCache();
   if (!cache.get('mahabba-sheet-ready')) {
     if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
     cache.put('mahabba-sheet-ready', '1', 21600);
+  }
+  return sheet;
+}
+
+function trashSheet_() {
+  const spreadsheet = spreadsheet_();
+  let sheet = spreadsheet.getSheetByName(TRASH_TAB);
+  if (!sheet) sheet = spreadsheet.insertSheet(TRASH_TAB);
+  const cache = CacheService.getScriptCache();
+  if (!cache.get('mahabba-trash-ready')) {
+    if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, TRASH_HEADERS.length).setValues([TRASH_HEADERS]);
+    cache.put('mahabba-trash-ready', '1', 21600);
   }
   return sheet;
 }
