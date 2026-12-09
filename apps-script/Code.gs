@@ -562,15 +562,17 @@ function generateScopedUsers_(form, requestId) {
   });
 
   const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 24);
-  const makePassword = () => {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#%';
+  const titlePart = text => String(text || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || 'Mahabba';
+  const makePassword = label => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + ':' + Utilities.getUuid());
-    let out = '';
-    for (let i = 0; i < 16; i++) {
-      const idx = (bytes[i] & 0xff) % chars.length;
-      out += chars.charAt(idx);
+    let suffix = '';
+    for (let i = 0; i < 6; i++) {
+      suffix += chars.charAt((bytes[i] & 0xff) % chars.length);
     }
-    return out;
+    const base = titlePart(label);
+    const pwd = base + '@26#' + suffix;
+    return pwd.length >= 14 ? pwd : pwd + 'Mk92';
   };
   const uniqueUsername = base => {
     let candidate = base.slice(0, 60);
@@ -587,7 +589,7 @@ function generateScopedUsers_(form, requestId) {
     const key = 'zone:' + zone;
     if (!overwrite && existingScopeKey[key]) return;
     const uname = existingScopeKey[key] || uniqueUsername('zone.' + (slug(zone) || digestText_(zone).slice(0, 8)));
-    const pwd = makePassword();
+    const pwd = makePassword(zone);
     const salt = Utilities.getUuid() + Utilities.getUuid();
     users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true, role: 'zone', zone: zone, unit: '' };
     generated.push({ role: 'zone', zone: zone, unit: '', username: uname, password: pwd });
@@ -602,7 +604,7 @@ function generateScopedUsers_(form, requestId) {
       base = 'unit.' + slug(info.zone).slice(0, 8) + '.' + (slug(info.unit) || digestText_(info.unit).slice(0, 8));
     }
     const uname = existingScopeKey[key] || uniqueUsername(base);
-    const pwd = makePassword();
+    const pwd = makePassword(info.unit);
     const salt = Utilities.getUuid() + Utilities.getUuid();
     users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true, role: 'unit', zone: info.zone, unit: info.unit };
     generated.push({ role: 'unit', zone: info.zone, unit: info.unit, username: uname, password: pwd });
