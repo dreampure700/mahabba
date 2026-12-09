@@ -32,6 +32,9 @@ function doPost(e) {
   if (action === 'updateCampaignStatus') return updateCampaignStatus_(form, requestId);
   if (action === 'saveCampaignTemplate') return saveCampaignTemplate_(form, requestId);
   if (action === 'clearCampaign') return clearCampaign_(form, requestId);
+  if (action === 'saveScopedUser') return saveScopedUser_(form, requestId);
+  if (action === 'generateScopedUsers') return generateScopedUsers_(form, requestId);
+  if (action === 'removeScopedUser') return removeScopedUser_(form, requestId);
   if (action === 'submitUtr') return submitUtr_(form);
   if (action === 'register') return registerSubmission_(form);
   return adminResponse_({ action: action || 'unknown', ok: false, requestId: requestId, error: 'Unknown request.' });
@@ -64,25 +67,26 @@ function adminLogin_(form, requestId) {
   }
 
   if (rounds !== PASSWORD_HASH_ROUNDS) {
-    users[username] = { salt: salt, hash: passwordHash_(password, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true };
+    users[username] = Object.assign({}, stored, {
+      salt: salt,
+      hash: passwordHash_(password, salt, PASSWORD_HASH_ROUNDS),
+      rounds: PASSWORD_HASH_ROUNDS,
+      active: true
+    });
     PropertiesService.getScriptProperties().setProperty('MAHABBA_ADMIN_USERS', JSON.stringify(users));
   }
 
   cache.remove(attemptKey);
   const token = Utilities.getUuid() + Utilities.getUuid();
   CacheService.getScriptCache().put('admin-session:' + digestText_(token), username, ADMIN_SESSION_SECONDS);
-  return adminResponse_({ action: 'adminLogin', ok: true, requestId: requestId, sessionToken: token });
+  return adminResponse_({ action: 'adminLogin', ok: true, requestId: requestId, sessionToken: token, scope: getUserScope_(username) });
 }
 
 function adminStats_(form, requestId) {
-  const token = String(form.sessionToken || '');
-  const username = getAdminSession_(token);
-  if (!username || !isAdminEnabled_(username)) {
-    if (token) CacheService.getScriptCache().remove('admin-session:' + digestText_(token));
-    return adminResponse_({ action: 'adminStats', ok: false, code: 'UNAUTHORIZED', requestId: requestId });
-  }
+  const auth = requireAdmin_(form, 'adminStats', requestId, true);
+  if (auth.errorResponse) return auth.errorResponse;
   try {
-    return adminResponse_({ action: 'adminStats', ok: true, requestId: requestId, stats: getStats_() });
+    return adminResponse_({ action: 'adminStats', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'adminStats', ok: false, requestId: requestId, error: 'Could not load dashboard data.' });
   }
@@ -103,6 +107,50 @@ function getAdminSession_(token) {
 function isAdminEnabled_(username) {
   const user = readAdminUsers_()[username];
   return Boolean(user && user.active !== false && user.salt && user.hash);
+}
+
+function getUserScope_(username) {
+  const user = readAdminUsers_()[username] || {};
+  const role = user.role === 'zone' || user.role === 'unit' ? user.role : 'admin';
+  return {
+    role: role,
+    zone: role === 'admin' ? '' : String(user.zone || ''),
+    unit: role === 'unit' ? String(user.unit || '') : ''
+  };
+}
+
+function listScopedUsers_() {
+  const users = readAdminUsers_();
+  return Object.keys(users).filter(name => {
+    const u = users[name];
+    return u && u.active !== false && (u.role === 'zone' || u.role === 'unit');
+  }).map(name => ({
+    username: name,
+    role: users[name].role,
+    zone: String(users[name].zone || ''),
+    unit: String(users[name].unit || '')
+  })).sort((a, b) => a.role.localeCompare(b.role) || a.zone.localeCompare(b.zone) || a.unit.localeCompare(b.unit));
+}
+
+function getStatsForScope_(scope) {
+  if (scope && (scope.role === 'zone' || scope.role === 'unit')) {
+    const all = readCampaignItems_();
+    const filtered = all.filter(item => {
+      if (item.zone !== scope.zone) return false;
+      if (scope.role === 'unit' && item.unit !== scope.unit) return false;
+      return true;
+    });
+    return {
+      scope: scope,
+      campaign: filtered,
+      campaignTemplate: PropertiesService.getScriptProperties().getProperty('MAHABBA_CAMPAIGN_TEMPLATE') || '',
+      updatedAt: Utilities.formatDate(new Date(), TIME_ZONE, 'dd MMM yyyy, hh:mm a')
+    };
+  }
+  const full = getStats_();
+  full.scope = { role: 'admin', zone: '', unit: '' };
+  full.scopedUsers = listScopedUsers_();
+  return full;
 }
 
 function registerSubmission_(form) {
@@ -306,7 +354,7 @@ function importCampaign_(form, requestId) {
     }
     const startRow = replaceExisting ? 2 : Math.max(2, sheet.getLastRow() + 1);
     sheet.getRange(startRow, 1, rowsToAppend.length, CAMPAIGN_HEADERS.length).setValues(rowsToAppend);
-    return adminResponse_({ action: 'importCampaign', ok: true, requestId: requestId, importedCount: rowsToAppend.length, stats: getStats_() });
+    return adminResponse_({ action: 'importCampaign', ok: true, requestId: requestId, importedCount: rowsToAppend.length, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'importCampaign', ok: false, requestId: requestId, error: 'CSV സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
   } finally {
@@ -315,7 +363,7 @@ function importCampaign_(form, requestId) {
 }
 
 function updateCampaignStatus_(form, requestId) {
-  const auth = requireAdmin_(form, 'updateCampaignStatus', requestId);
+  const auth = requireAdmin_(form, 'updateCampaignStatus', requestId, true);
   if (auth.errorResponse) return auth.errorResponse;
   const contactId = clean_(form.contactId, 40);
   const preferredRow = Number(form.rowNumber || 0);
@@ -342,9 +390,17 @@ function updateCampaignStatus_(form, requestId) {
     if (!rowIndex) {
       return adminResponse_({ action: 'updateCampaignStatus', ok: false, requestId: requestId, error: 'കോൺടാക്റ്റ് കണ്ടെത്താനായില്ല.' });
     }
+    const rowZone = String(sheet.getRange(rowIndex, 5).getValue() || '').replace(/^'/, '').trim() || 'Other';
+    const rowUnit = String(sheet.getRange(rowIndex, 6).getValue() || '').replace(/^'/, '').trim() || 'General';
+    if (auth.scope.role === 'zone' && rowZone !== auth.scope.zone) {
+      return adminResponse_({ action: 'updateCampaignStatus', ok: false, code: 'UNAUTHORIZED', requestId: requestId });
+    }
+    if (auth.scope.role === 'unit' && (rowZone !== auth.scope.zone || rowUnit !== auth.scope.unit)) {
+      return adminResponse_({ action: 'updateCampaignStatus', ok: false, code: 'UNAUTHORIZED', requestId: requestId });
+    }
     sheet.getRange(rowIndex, colIndex).setValue(value);
     sheet.getRange(rowIndex, 9).setValue(new Date());
-    return adminResponse_({ action: 'updateCampaignStatus', ok: true, requestId: requestId, stats: getStats_() });
+    return adminResponse_({ action: 'updateCampaignStatus', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'updateCampaignStatus', ok: false, requestId: requestId, error: 'സ്റ്റാറ്റസ് അപ്‌ഡേറ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
   } finally {
@@ -370,7 +426,7 @@ function clearCampaign_(form, requestId) {
     if (sheet.getLastRow() > 1) {
       sheet.deleteRows(2, sheet.getLastRow() - 1);
     }
-    return adminResponse_({ action: 'clearCampaign', ok: true, requestId: requestId, stats: getStats_() });
+    return adminResponse_({ action: 'clearCampaign', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'clearCampaign', ok: false, requestId: requestId, error: 'ക്യാമ്പെയ്ൻ ഡാറ്റ നീക്കാൻ കഴിഞ്ഞില്ല.' });
   } finally {
@@ -429,14 +485,145 @@ function findRowByKey_(sheet, colCount, offset, targetKey, preferredRow) {
   return 0;
 }
 
-function requireAdmin_(form, action, requestId) {
+function requireAdmin_(form, action, requestId, allowScopedCampaign) {
   const token = String(form.sessionToken || '');
   const username = getAdminSession_(token);
   if (!username || !isAdminEnabled_(username)) {
     if (token) CacheService.getScriptCache().remove('admin-session:' + digestText_(token));
     return { errorResponse: adminResponse_({ action: action, ok: false, code: 'UNAUTHORIZED', requestId: requestId }) };
   }
-  return { username: username };
+  const scope = getUserScope_(username);
+  if (!allowScopedCampaign && scope.role !== 'admin') {
+    return { errorResponse: adminResponse_({ action: action, ok: false, code: 'UNAUTHORIZED', requestId: requestId, error: 'ഈ അനുമതിയില്ല.' }) };
+  }
+  return { username: username, scope: scope };
+}
+
+function saveScopedUser_(form, requestId) {
+  const auth = requireAdmin_(form, 'saveScopedUser', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const role = form.role === 'zone' ? 'zone' : form.role === 'unit' ? 'unit' : '';
+  const zone = clean_(form.zone, 80);
+  const unit = role === 'unit' ? clean_(form.unit, 80) : '';
+  const username = normalizeUsername_(form.username);
+  const password = String(form.password || '');
+  if (!role || !zone || (role === 'unit' && !unit)) {
+    return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'സോൺ/യൂണിറ്റ് വിവരങ്ങൾ പൂർണ്ണമല്ല.' });
+  }
+  if (!/^[a-z0-9._@-]{3,64}$/.test(username)) {
+    return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'യൂസർനെയിം 3–64 അക്ഷരങ്ങൾ ആയിരിക്കണം (a-z, 0-9, ., _, -, @).' });
+  }
+  if (password.length < 14 || password.length > 256) {
+    return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'പാസ്‌വേഡ് കുറഞ്ഞത് 14 അക്ഷരങ്ങൾ വേണം.' });
+  }
+  const users = readAdminUsers_();
+  const existing = users[username];
+  if (existing && existing.role !== 'zone' && existing.role !== 'unit') {
+    return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'പ്രധാന അഡ്മിൻ യൂസർനെയിം മാറ്റാൻ കഴിയില്ല.' });
+  }
+  const salt = Utilities.getUuid() + Utilities.getUuid();
+  users[username] = {
+    salt: salt,
+    hash: passwordHash_(password, salt, PASSWORD_HASH_ROUNDS),
+    rounds: PASSWORD_HASH_ROUNDS,
+    active: true,
+    role: role,
+    zone: zone,
+    unit: unit
+  };
+  PropertiesService.getScriptProperties().setProperty('MAHABBA_ADMIN_USERS', JSON.stringify(users));
+  return adminResponse_({ action: 'saveScopedUser', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
+}
+
+function generateScopedUsers_(form, requestId) {
+  const auth = requireAdmin_(form, 'generateScopedUsers', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const overwrite = form.overwrite === 'true';
+  const campaign = readCampaignItems_();
+  if (!campaign.length) {
+    return adminResponse_({ action: 'generateScopedUsers', ok: false, requestId: requestId, error: 'ആദ്യം Campaign-ൽ CSV അപ്‌ലോഡ് ചെയ്യുക.' });
+  }
+  const users = readAdminUsers_();
+  const zones = {};
+  const units = {};
+  campaign.forEach(item => {
+    const z = item.zone || 'Other';
+    const u = item.unit || 'General';
+    zones[z] = true;
+    units[z + '|||' + u] = { zone: z, unit: u };
+  });
+
+  const existingScopeKey = {};
+  Object.keys(users).forEach(uname => {
+    const u = users[uname];
+    if (!u || u.active === false) return;
+    if (u.role === 'zone') existingScopeKey['zone:' + u.zone] = uname;
+    if (u.role === 'unit') existingScopeKey['unit:' + u.zone + '|||' + u.unit] = uname;
+  });
+
+  const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').slice(0, 24);
+  const makePassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#%';
+    const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + ':' + Utilities.getUuid());
+    let out = '';
+    for (let i = 0; i < 16; i++) {
+      const idx = (bytes[i] & 0xff) % chars.length;
+      out += chars.charAt(idx);
+    }
+    return out;
+  };
+  const uniqueUsername = base => {
+    let candidate = base.slice(0, 60);
+    let n = 2;
+    while (users[candidate] && (!overwrite || (users[candidate].role !== 'zone' && users[candidate].role !== 'unit'))) {
+      candidate = base.slice(0, 56) + '.' + n;
+      n++;
+    }
+    return candidate;
+  };
+
+  const generated = [];
+  Object.keys(zones).sort().forEach(zone => {
+    const key = 'zone:' + zone;
+    if (!overwrite && existingScopeKey[key]) return;
+    const uname = existingScopeKey[key] || uniqueUsername('zone.' + (slug(zone) || digestText_(zone).slice(0, 8)));
+    const pwd = makePassword();
+    const salt = Utilities.getUuid() + Utilities.getUuid();
+    users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true, role: 'zone', zone: zone, unit: '' };
+    generated.push({ role: 'zone', zone: zone, unit: '', username: uname, password: pwd });
+  });
+
+  Object.keys(units).sort().forEach(uKey => {
+    const info = units[uKey];
+    const key = 'unit:' + info.zone + '|||' + info.unit;
+    if (!overwrite && existingScopeKey[key]) return;
+    let base = 'unit.' + (slug(info.unit) || digestText_(info.unit).slice(0, 8));
+    if (users[base] && (!existingScopeKey[key] || existingScopeKey[key] !== base)) {
+      base = 'unit.' + slug(info.zone).slice(0, 8) + '.' + (slug(info.unit) || digestText_(info.unit).slice(0, 8));
+    }
+    const uname = existingScopeKey[key] || uniqueUsername(base);
+    const pwd = makePassword();
+    const salt = Utilities.getUuid() + Utilities.getUuid();
+    users[uname] = { salt: salt, hash: passwordHash_(pwd, salt, PASSWORD_HASH_ROUNDS), rounds: PASSWORD_HASH_ROUNDS, active: true, role: 'unit', zone: info.zone, unit: info.unit };
+    generated.push({ role: 'unit', zone: info.zone, unit: info.unit, username: uname, password: pwd });
+  });
+
+  PropertiesService.getScriptProperties().setProperty('MAHABBA_ADMIN_USERS', JSON.stringify(users));
+  return adminResponse_({ action: 'generateScopedUsers', ok: true, requestId: requestId, generated: generated, stats: getStatsForScope_(auth.scope) });
+}
+
+function removeScopedUser_(form, requestId) {
+  const auth = requireAdmin_(form, 'removeScopedUser', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const username = normalizeUsername_(form.username);
+  const users = readAdminUsers_();
+  const target = users[username];
+  if (!target || (target.role !== 'zone' && target.role !== 'unit')) {
+    return adminResponse_({ action: 'removeScopedUser', ok: false, requestId: requestId, error: 'ഈ ലോഗിൻ നീക്കം ചെയ്യാൻ കഴിയില്ല.' });
+  }
+  delete users[username];
+  PropertiesService.getScriptProperties().setProperty('MAHABBA_ADMIN_USERS', JSON.stringify(users));
+  return adminResponse_({ action: 'removeScopedUser', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
 }
 
 function deleteDelegate_(form, requestId) {
@@ -456,7 +643,7 @@ function deleteDelegate_(form, requestId) {
     const trash = trashSheet_();
     trash.appendRow([new Date()].concat(values));
     source.deleteRow(rowIndex);
-    return adminResponse_({ action: 'deleteDelegate', ok: true, requestId: requestId, stats: getStats_() });
+    return adminResponse_({ action: 'deleteDelegate', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'deleteDelegate', ok: false, requestId: requestId, error: 'ട്രഷിലേക്ക് മാറ്റാൻ കഴിഞ്ഞില്ല.' });
   } finally {
@@ -481,7 +668,7 @@ function restoreDelegate_(form, requestId) {
     const dest = dataSheet_();
     dest.appendRow(values);
     trash.deleteRow(rowIndex);
-    return adminResponse_({ action: 'restoreDelegate', ok: true, requestId: requestId, stats: getStats_() });
+    return adminResponse_({ action: 'restoreDelegate', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'restoreDelegate', ok: false, requestId: requestId, error: 'തിരിച്ചെടുക്കാൻ കഴിഞ്ഞില്ല.' });
   } finally {
@@ -536,7 +723,7 @@ function updatePaymentStatus_(form, requestId) {
       return adminResponse_({ action: 'updatePaymentStatus', ok: false, requestId: requestId, error: 'രജിസ്ട്രേഷൻ കണ്ടെത്താനായില്ല.' });
     }
     sheet.getRange(rowIndex, 11).setValue(nextStatus);
-    return adminResponse_({ action: 'updatePaymentStatus', ok: true, requestId: requestId, stats: getStats_() });
+    return adminResponse_({ action: 'updatePaymentStatus', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'updatePaymentStatus', ok: false, requestId: requestId, error: 'പേയ്‌മെന്റ് സ്റ്റാറ്റസ് മാറ്റാൻ കഴിഞ്ഞില്ല.' });
   } finally {
@@ -558,7 +745,7 @@ function purgeDelegate_(form, requestId) {
       return adminResponse_({ action: 'purgeDelegate', ok: false, requestId: requestId, error: 'ട്രഷിൽ ഈ വിവരം കണ്ടെത്താനായില്ല.' });
     }
     trash.deleteRow(rowIndex);
-    return adminResponse_({ action: 'purgeDelegate', ok: true, requestId: requestId, stats: getStats_() });
+    return adminResponse_({ action: 'purgeDelegate', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'purgeDelegate', ok: false, requestId: requestId, error: 'സ്ഥിരമായി ഡിലീറ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
   } finally {

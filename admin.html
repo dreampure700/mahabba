@@ -65,14 +65,15 @@
         <section class="panel campaign-panel">
           <div class="panel-title delegate-header">
             <div><p class="eyebrow">ക്യാമ്പെയ്ൻ · ഔട്ട്റീച്ച്</p><h2>സോൺ & യൂണിറ്റ് ക്യാമ്പെയ്ൻ</h2></div>
-            <div class="campaign-header-actions">
+            <span class="scope-pill" id="campaign-scope-pill" hidden></span>
+            <div class="campaign-header-actions" id="campaign-header-actions">
               <label class="campaign-upload-btn" for="campaign-csv-input">+ CSV അപ്‌ലോഡ്</label>
               <input id="campaign-csv-input" type="file" accept=".csv,text/csv" hidden>
               <button class="campaign-clear-btn" id="clear-campaign-btn" type="button" hidden>ക്ലിയർ</button>
             </div>
           </div>
           <div class="campaign-summary" id="campaign-summary"></div>
-          <div class="campaign-template-box">
+          <div class="campaign-template-box" id="campaign-template-box">
             <label class="template-label" for="campaign-template">WhatsApp മെസ്സേജ് ടെംപ്ലേറ്റ് (<code>{name}</code> എന്ന് നൽകിയാൽ അവരുടെ പേര് ഓട്ടോമാറ്റിക്കായി വരും)</label>
             <textarea id="campaign-template" rows="3" placeholder="Assalamu Alaikum {name}, ..."></textarea>
             <div class="template-actions">
@@ -96,6 +97,30 @@
         </section>
       </div>
       <div id="settings-view" hidden>
+        <section class="panel settings-panel" id="scoped-users-panel">
+          <div class="panel-title delegate-header">
+            <div><p class="eyebrow">സെറ്റിംഗ്സ് · ആക്‌സസ്</p><h2>സോൺ & യൂണിറ്റ് ലോഗിനുകൾ</h2></div>
+            <div class="campaign-header-actions">
+              <button class="campaign-upload-btn" id="generate-scoped-users-btn" type="button">എല്ലാ ലോഗിനുകളും തയ്യാറാക്കുക</button>
+              <button class="campaign-save-template" id="download-generated-csv" type="button" hidden>CSV ഡൗൺലോഡ്</button>
+            </div>
+          </div>
+          <p class="settings-note">സോൺ / യൂണിറ്റ് ചുമതലക്കാർക്ക് അവരുടെ ക്യാമ്പെയ്ൻ കോൺടാക്റ്റുകൾ മാത്രം കാണാനും Call / WhatsApp അടയാളപ്പെടുത്താനുമുള്ള ലോഗിൻ ഇവിടെ നിന്ന് തയ്യാറാക്കാം.</p>
+          <div class="generated-credentials-box" id="generated-credentials-box" hidden></div>
+          <form class="scoped-user-form" id="scoped-user-form">
+            <select id="scoped-role-select" aria-label="Role">
+              <option value="unit">Unit Login</option>
+              <option value="zone">Zone Login</option>
+            </select>
+            <select id="scoped-zone-select" aria-label="Zone" required><option value="">സോൺ തിരഞ്ഞെടുക്കുക</option></select>
+            <select id="scoped-unit-select" aria-label="Unit"><option value="">യൂണിറ്റ് തിരഞ്ഞെടുക്കുക</option></select>
+            <input id="scoped-username" type="text" placeholder="Username (ഉദാ: unit.agalad)" minlength="3" maxlength="64" required autocapitalize="none" spellcheck="false">
+            <input id="scoped-password" type="text" placeholder="Password (14+ chars)" minlength="14" maxlength="256" required>
+            <button class="campaign-upload-btn" id="save-scoped-user-btn" type="submit">ലോഗിൻ സേവ്</button>
+          </form>
+          <p class="campaign-status-text" id="scoped-user-status" role="status" aria-live="polite"></p>
+          <div class="scoped-users-list" id="scoped-users-list"></div>
+        </section>
         <section class="panel settings-panel">
           <div class="panel-title delegate-header">
             <div><p class="eyebrow">സെറ്റിംഗ്സ് · അക്കൗണ്ട്</p><h2>ട്രഷ് (Trash)</h2></div>

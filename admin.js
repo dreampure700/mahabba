@@ -29,21 +29,42 @@ const campaignUnitFilter = document.querySelector('#campaign-unit-filter');
 const campaignStatusFilter = document.querySelector('#campaign-status-filter');
 const campaignSearch = document.querySelector('#campaign-search');
 const campaignGroups = document.querySelector('#campaign-groups');
+const campaignHeaderActions = document.querySelector('#campaign-header-actions');
+const campaignTemplateBox = document.querySelector('#campaign-template-box');
+const campaignScopePill = document.querySelector('#campaign-scope-pill');
+const generateScopedUsersBtn = document.querySelector('#generate-scoped-users-btn');
+const downloadGeneratedCsvBtn = document.querySelector('#download-generated-csv');
+const generatedCredentialsBox = document.querySelector('#generated-credentials-box');
+const scopedUserForm = document.querySelector('#scoped-user-form');
+const scopedRoleSelect = document.querySelector('#scoped-role-select');
+const scopedZoneSelect = document.querySelector('#scoped-zone-select');
+const scopedUnitSelect = document.querySelector('#scoped-unit-select');
+const scopedUsernameInput = document.querySelector('#scoped-username');
+const scopedPasswordInput = document.querySelector('#scoped-password');
+const saveScopedUserBtn = document.querySelector('#save-scoped-user-btn');
+const scopedUserStatus = document.querySelector('#scoped-user-status');
+const scopedUsersList = document.querySelector('#scoped-users-list');
 const DEFAULT_CAMPAIGN_TEMPLATE = 'Assalamu Alaikum {name},\n\nWisdom Youth Thrissur ഒരുക്കുന്ന Mahabba Pre-Marital Workshop-ലേക്ക് സ്നേഹപൂർവ്വം ക്ഷണിക്കുന്നു.\nതീയതി: 2026 ഡിസംബർ 27 (ഞായർ)\nരജിസ്ട്രേഷൻ: https://mahabbatsr.vercel.app';
 const bottomNav = document.querySelector('#admin-bottom-nav');
 const bottomNavItems = [...document.querySelectorAll('.bottom-nav-item')];
 let allDelegates = [];
 let allTrash = [];
 let allCampaign = [];
+let allScopedUsers = [];
+let lastGeneratedLogins = [];
+let currentScope = { role: 'admin', zone: '', unit: '' };
+let activeTab = 'dashboard';
 let requestNumber = 0;
 
 function setActiveTab(tab) {
-  dashboardView.hidden = tab !== 'dashboard';
-  delegatesView.hidden = tab !== 'delegates';
-  campaignView.hidden = tab !== 'campaign';
-  settingsView.hidden = tab !== 'settings';
+  const effectiveTab = currentScope.role === 'admin' ? tab : 'campaign';
+  activeTab = effectiveTab;
+  dashboardView.hidden = effectiveTab !== 'dashboard';
+  delegatesView.hidden = effectiveTab !== 'delegates';
+  campaignView.hidden = effectiveTab !== 'campaign';
+  settingsView.hidden = effectiveTab !== 'settings';
   bottomNavItems.forEach(button => {
-    const active = button.dataset.tab === tab;
+    const active = button.dataset.tab === effectiveTab;
     button.classList.toggle('active', active);
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -72,9 +93,9 @@ function beginSession(token) {
   loginCard.hidden = true;
   dashboard.hidden = false;
   logoutButton.hidden = false;
-  bottomNav.hidden = false;
-  document.body.classList.add('has-bottom-nav');
-  setActiveTab('dashboard');
+  bottomNav.hidden = true;
+  document.body.classList.remove('has-bottom-nav');
+  activeTab = 'dashboard';
   loadDashboard(token);
 }
 
@@ -118,37 +139,68 @@ function card(label, value, detail = '', featured = false) {
   return `<article class="stat-card${featured ? ' featured' : ''}"><span class="stat-label">${escapeHtml(label)}</span><strong class="stat-value">${number.format(value || 0)}</strong>${detail ? `<span class="stat-detail">${escapeHtml(detail)}</span>` : ''}</article>`;
 }
 
+function applyScopeUi(scope) {
+  currentScope = scope && (scope.role === 'zone' || scope.role === 'unit')
+    ? { role: scope.role, zone: scope.zone || '', unit: scope.unit || '' }
+    : { role: 'admin', zone: '', unit: '' };
+  const isAdmin = currentScope.role === 'admin';
+  bottomNav.hidden = !isAdmin;
+  document.body.classList.toggle('has-bottom-nav', isAdmin);
+  if (campaignHeaderActions) campaignHeaderActions.hidden = !isAdmin;
+  if (campaignTemplateBox) campaignTemplateBox.hidden = !isAdmin;
+  if (campaignZoneFilter) campaignZoneFilter.hidden = !isAdmin;
+  if (campaignUnitFilter) campaignUnitFilter.hidden = currentScope.role === 'unit';
+  if (campaignScopePill) {
+    if (currentScope.role === 'zone') {
+      campaignScopePill.textContent = `Zone: ${currentScope.zone}`;
+      campaignScopePill.hidden = false;
+    } else if (currentScope.role === 'unit') {
+      campaignScopePill.textContent = `${currentScope.zone} · ${currentScope.unit}`;
+      campaignScopePill.hidden = false;
+    } else {
+      campaignScopePill.hidden = true;
+    }
+  }
+  setActiveTab(isAdmin ? activeTab : 'campaign');
+}
+
 function renderStats(stats) {
-  const total = stats.total || 0;
-  const male = stats.sex?.male || 0;
-  const female = stats.sex?.female || 0;
-  document.querySelector('#stats-grid').innerHTML = [
-    card('ആകെ രജിസ്ട്രേഷൻ', total, 'എല്ലാ ദിവസങ്ങളും', true),
-    card('ഇന്ന്', stats.today || 0, 'ഇന്നത്തെ തീയതി'),
-    card('പണമടച്ചവർ', stats.paidCount || 0, `₹${number.format((stats.paidCount || 0) * 1200)}`),
-    card('പണമടയ്ക്കാനുള്ളവർ', stats.pendingCount || 0, 'Pending / UTR'),
-    card('പുരുഷൻ', male, `${total ? number.format(Math.round(male * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
-    card('സ്ത്രീ', female, `${total ? number.format(Math.round(female * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
-    card('ഈ മാസം', stats.thisMonth || 0, 'രജിസ്ട്രേഷൻ തീയതി പ്രകാരം'),
-    card('കഴിഞ്ഞ 7 ദിവസം', stats.last7Days || 0, 'ഇന്ന് ഉൾപ്പെടെ'),
-    card('ഒരു ദിവസത്തെ ശരാശരി', stats.averagePerDay || 0, 'ആദ്യ രജിസ്ട്രേഷൻ മുതൽ'),
-    card('ഏറ്റവും കൂടുതൽ വന്ന ദിവസം', stats.peakDay?.count || 0, stats.peakDay?.label || 'ഇതുവരെ രജിസ്ട്രേഷൻ ഇല്ല'),
-    card('ഇന്നുവരെ ജില്ലകൾ', stats.activeDistricts || 0, 'രജിസ്ട്രേഷൻ ലഭിച്ച ജില്ലകൾ'),
-    card('സ്ഥലങ്ങൾ', stats.activePlaces || 0, 'വ്യത്യസ്ത സ്ഥലങ്ങൾ'),
-  ].join('');
-  renderRankList('#age-list', stats.ageBands || [], 'label', 'count');
-  renderRankList('#district-list', stats.districts || [], 'district', 'count', true);
-  renderRankList('#place-list', stats.places || [], 'place', 'count');
-  renderDaily(stats.daily || []);
-  renderDailyHistory(stats.dailyHistory || []);
-  allDelegates = Array.isArray(stats.delegates) ? stats.delegates : [];
-  allTrash = Array.isArray(stats.trash) ? stats.trash : [];
+  applyScopeUi(stats.scope);
   allCampaign = Array.isArray(stats.campaign) ? stats.campaign : [];
   if (campaignTemplateInput && !campaignTemplateInput.dataset.dirty) {
     campaignTemplateInput.value = stats.campaignTemplate || localStorage.getItem('mahabba-campaign-template') || DEFAULT_CAMPAIGN_TEMPLATE;
   }
-  renderDelegates(allDelegates);
-  renderTrash(allTrash);
+  if (currentScope.role === 'admin') {
+    const total = stats.total || 0;
+    const male = stats.sex?.male || 0;
+    const female = stats.sex?.female || 0;
+    document.querySelector('#stats-grid').innerHTML = [
+      card('ആകെ രജിസ്ട്രേഷൻ', total, 'എല്ലാ ദിവസങ്ങളും', true),
+      card('ഇന്ന്', stats.today || 0, 'ഇന്നത്തെ തീയതി'),
+      card('പണമടച്ചവർ', stats.paidCount || 0, `₹${number.format((stats.paidCount || 0) * 1200)}`),
+      card('പണമടയ്ക്കാനുള്ളവർ', stats.pendingCount || 0, 'Pending / UTR'),
+      card('പുരുഷൻ', male, `${total ? number.format(Math.round(male * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
+      card('സ്ത്രീ', female, `${total ? number.format(Math.round(female * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
+      card('ഈ മാസം', stats.thisMonth || 0, 'രജിസ്ട്രേഷൻ തീയതി പ്രകാരം'),
+      card('കഴിഞ്ഞ 7 ദിവസം', stats.last7Days || 0, 'ഇന്ന് ഉൾപ്പെടെ'),
+      card('ഒരു ദിവസത്തെ ശരാശരി', stats.averagePerDay || 0, 'ആദ്യ രജിസ്ട്രേഷൻ മുതൽ'),
+      card('ഏറ്റവും കൂടുതൽ വന്ന ദിവസം', stats.peakDay?.count || 0, stats.peakDay?.label || 'ഇതുവരെ രജിസ്ട്രേഷൻ ഇല്ല'),
+      card('ഇന്നുവരെ ജില്ലകൾ', stats.activeDistricts || 0, 'രജിസ്ട്രേഷൻ ലഭിച്ച ജില്ലകൾ'),
+      card('സ്ഥലങ്ങൾ', stats.activePlaces || 0, 'വ്യത്യസ്ത സ്ഥലങ്ങൾ'),
+    ].join('');
+    renderRankList('#age-list', stats.ageBands || [], 'label', 'count');
+    renderRankList('#district-list', stats.districts || [], 'district', 'count', true);
+    renderRankList('#place-list', stats.places || [], 'place', 'count');
+    renderDaily(stats.daily || []);
+    renderDailyHistory(stats.dailyHistory || []);
+    allDelegates = Array.isArray(stats.delegates) ? stats.delegates : [];
+    allTrash = Array.isArray(stats.trash) ? stats.trash : [];
+    allScopedUsers = Array.isArray(stats.scopedUsers) ? stats.scopedUsers : [];
+    renderDelegates(allDelegates);
+    renderTrash(allTrash);
+    syncScopedUserSelects();
+    renderScopedUsers();
+  }
   syncCampaignFilters();
   renderCampaign();
   document.querySelector('#updated-at').textContent = `അവസാനം പുതുക്കിയത് · ${stats.updatedAt || 'ഇപ്പോൾ'}`;
@@ -612,6 +664,149 @@ campaignGroups?.addEventListener('click', async event => {
     dashboardError.textContent = err.message || 'അപ്‌ഡേറ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല.';
     dashboardError.hidden = false;
     button.disabled = false;
+  }
+});
+
+function syncScopedUserSelects() {
+  if (!scopedZoneSelect || !scopedUnitSelect) return;
+  const prevZone = scopedZoneSelect.value;
+  const prevUnit = scopedUnitSelect.value;
+  const zones = [...new Set(allCampaign.map(c => c.zone || 'Other'))].sort((a, b) => a.localeCompare(b));
+  scopedZoneSelect.innerHTML = '<option value="">സോൺ തിരഞ്ഞെടുക്കുക</option>' +
+    zones.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join('');
+  scopedZoneSelect.value = zones.includes(prevZone) ? prevZone : '';
+  const activeZone = scopedZoneSelect.value;
+  const units = [...new Set(allCampaign.filter(c => !activeZone || c.zone === activeZone).map(c => c.unit || 'General'))].sort((a, b) => a.localeCompare(b));
+  scopedUnitSelect.innerHTML = '<option value="">യൂണിറ്റ് തിരഞ്ഞെടുക്കുക</option>' +
+    units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+  scopedUnitSelect.value = units.includes(prevUnit) ? prevUnit : '';
+  const isUnitRole = scopedRoleSelect?.value === 'unit';
+  scopedUnitSelect.hidden = !isUnitRole;
+  scopedUnitSelect.required = isUnitRole;
+}
+
+function renderScopedUsers() {
+  if (!scopedUsersList) return;
+  if (!allScopedUsers.length) {
+    scopedUsersList.innerHTML = '<p class="stat-detail">ഇതുവരെ Zone/Unit ലോഗിനുകൾ സൃഷ്ടിച്ചിട്ടില്ല.</p>';
+    return;
+  }
+  scopedUsersList.innerHTML = allScopedUsers.map(u => {
+    const scopeLabel = u.role === 'zone' ? `Zone · ${u.zone}` : `${u.zone} · ${u.unit}`;
+    return `<div class="scoped-user-row">
+      <div><strong>${escapeHtml(u.username)}</strong><span>${escapeHtml(scopeLabel)}</span></div>
+      <button type="button" class="delegate-action purge-action" data-remove-user="${escapeHtml(u.username)}">✕ നീക്കം</button>
+    </div>`;
+  }).join('');
+}
+
+function renderGeneratedCredentials(rows) {
+  lastGeneratedLogins = Array.isArray(rows) ? rows : [];
+  if (!generatedCredentialsBox || !downloadGeneratedCsvBtn) return;
+  if (!lastGeneratedLogins.length) {
+    generatedCredentialsBox.hidden = true;
+    downloadGeneratedCsvBtn.hidden = true;
+    return;
+  }
+  downloadGeneratedCsvBtn.hidden = false;
+  generatedCredentialsBox.hidden = false;
+  generatedCredentialsBox.innerHTML = `<p class="generated-note">ഈ പാസ്‌വേഡുകൾ ഇപ്പോൾ മാത്രം കാണാൻ സാധിക്കും — <strong>CSV ഡൗൺലോഡ്</strong> ചെയ്ത് സൂക്ഷിക്കുക:</p>
+    <div class="generated-table-wrap"><table class="generated-table"><thead><tr><th>Role</th><th>Zone</th><th>Unit</th><th>Username</th><th>Password</th></tr></thead><tbody>` +
+    lastGeneratedLogins.map(r => `<tr><td>${escapeHtml(r.role)}</td><td>${escapeHtml(r.zone)}</td><td>${escapeHtml(r.unit || '-')}</td><td><code>${escapeHtml(r.username)}</code></td><td><code>${escapeHtml(r.password)}</code></td></tr>`).join('') +
+    '</tbody></table></div>';
+}
+
+scopedRoleSelect?.addEventListener('change', syncScopedUserSelects);
+scopedZoneSelect?.addEventListener('change', () => {
+  syncScopedUserSelects();
+  if (scopedRoleSelect?.value === 'zone' && scopedZoneSelect.value && !scopedUsernameInput.value.trim()) {
+    scopedUsernameInput.value = `zone.${scopedZoneSelect.value.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`;
+  }
+});
+scopedUnitSelect?.addEventListener('change', () => {
+  if (scopedRoleSelect?.value === 'unit' && scopedUnitSelect.value) {
+    scopedUsernameInput.value = `unit.${scopedUnitSelect.value.toLowerCase().replace(/[^a-z0-9]+/g, '.')}`;
+  }
+});
+
+scopedUserForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (!token) return;
+  saveScopedUserBtn.disabled = true;
+  scopedUserStatus.textContent = 'സേവ് ചെയ്യുന്നു…';
+  try {
+    const result = await postAppsScript('saveScopedUser', {
+      sessionToken: token,
+      role: scopedRoleSelect.value,
+      zone: scopedZoneSelect.value,
+      unit: scopedUnitSelect.value,
+      username: scopedUsernameInput.value.trim(),
+      password: scopedPasswordInput.value,
+    });
+    if (!result?.ok) throw new Error(result?.error || 'സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
+    scopedUsernameInput.value = '';
+    scopedPasswordInput.value = '';
+    if (result.stats) renderStats(result.stats);
+    scopedUserStatus.textContent = 'ലോഗിൻ സേവ് ചെയ്തു!';
+  } catch (err) {
+    scopedUserStatus.textContent = err.message || 'പിശക് സംഭവിച്ചു.';
+  } finally {
+    saveScopedUserBtn.disabled = false;
+  }
+});
+
+generateScopedUsersBtn?.addEventListener('click', async () => {
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (!token) return;
+  const overwrite = allScopedUsers.length > 0 && window.confirm('നിലവിലുള്ള Zone/Unit പാസ്‌വേഡുകൾ കൂടി പുതുക്കണോ? (Cancel അമർത്തിയാൽ പുതിയവയ്ക്ക് മാത്രം സൃഷ്ടിക്കും)');
+  generateScopedUsersBtn.disabled = true;
+  scopedUserStatus.textContent = 'ലോഗിനുകൾ തയ്യാറാക്കുന്നു…';
+  try {
+    const result = await postAppsScript('generateScopedUsers', {
+      sessionToken: token,
+      overwrite: overwrite ? 'true' : 'false',
+    });
+    if (!result?.ok) throw new Error(result?.error || 'തയ്യാറാക്കാൻ കഴിഞ്ഞില്ല.');
+    if (result.stats) renderStats(result.stats);
+    renderGeneratedCredentials(result.generated || []);
+    scopedUserStatus.textContent = result.generated?.length
+      ? `${result.generated.length} ലോഗിനുകൾ തയ്യാറാക്കി! CSV ഡൗൺലോഡ് ചെയ്യുക.`
+      : 'എല്ലാ Zone/Unit-കൾക്കും നിലവിൽ ലോഗിൻ ഉണ്ട്.';
+  } catch (err) {
+    scopedUserStatus.textContent = err.message || 'പിശക് സംഭവിച്ചു.';
+  } finally {
+    generateScopedUsersBtn.disabled = false;
+  }
+});
+
+downloadGeneratedCsvBtn?.addEventListener('click', () => {
+  if (!lastGeneratedLogins.length) return;
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = ['Role,Zone,Unit,Username,Password', ...lastGeneratedLogins.map(r => [r.role, r.zone, r.unit || '', r.username, r.password].map(csvEsc).join(','))];
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'mahabba-zone-unit-logins.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+scopedUsersList?.addEventListener('click', async event => {
+  const btn = event.target.closest('button[data-remove-user]');
+  if (!btn) return;
+  const username = btn.dataset.removeUser;
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (!username || !token || !window.confirm(`${username} എന്ന ലോഗിൻ നീക്കം ചെയ്യണോ?`)) return;
+  btn.disabled = true;
+  try {
+    const result = await postAppsScript('removeScopedUser', { sessionToken: token, username });
+    if (!result?.ok) throw new Error(result?.error || 'നീക്കം ചെയ്യാൻ കഴിഞ്ഞില്ല.');
+    if (result.stats) renderStats(result.stats);
+  } catch (err) {
+    scopedUserStatus.textContent = err.message || 'പിശക് സംഭവിച്ചു.';
+    btn.disabled = false;
   }
 });
 
