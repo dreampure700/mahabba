@@ -2,8 +2,10 @@ const EVENT_DATE = new Date(Date.UTC(2026, 11, 27));
 const TIME_ZONE = 'Asia/Kolkata';
 const DATA_TAB = 'Mahabba Data';
 const TRASH_TAB = 'Trash';
+const CAMPAIGN_TAB = 'Campaign';
 const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR'];
 const TRASH_HEADERS = ['Deleted At'].concat(HEADERS);
+const CAMPAIGN_HEADERS = ['Contact ID', 'Name', 'Phone', 'WhatsApp', 'Zone', 'Unit', 'WhatsApp Sent', 'Call Made', 'Updated At'];
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
 const APP_ORIGIN = 'https://mahabbatsr.vercel.app';
 const ADMIN_SESSION_SECONDS = 3600;
@@ -26,6 +28,10 @@ function doPost(e) {
   if (action === 'restoreDelegate') return restoreDelegate_(form, requestId);
   if (action === 'purgeDelegate') return purgeDelegate_(form, requestId);
   if (action === 'updatePaymentStatus') return updatePaymentStatus_(form, requestId);
+  if (action === 'importCampaign') return importCampaign_(form, requestId);
+  if (action === 'updateCampaignStatus') return updateCampaignStatus_(form, requestId);
+  if (action === 'saveCampaignTemplate') return saveCampaignTemplate_(form, requestId);
+  if (action === 'clearCampaign') return clearCampaign_(form, requestId);
   if (action === 'submitUtr') return submitUtr_(form);
   if (action === 'register') return registerSubmission_(form);
   return adminResponse_({ action: action || 'unknown', ok: false, requestId: requestId, error: 'Unknown request.' });
@@ -202,6 +208,8 @@ function getStats_() {
     });
   });
   const trash = readTrashItems_();
+  const campaign = readCampaignItems_();
+  const campaignTemplate = PropertiesService.getScriptProperties().getProperty('MAHABBA_CAMPAIGN_TEMPLATE') || '';
   const total = male + female;
   const daily = [];
   for (let i = 13; i >= 0; i--) {
@@ -227,8 +235,145 @@ function getStats_() {
     peakDay: peak ? { date: peak, label: Utilities.formatDate(new Date(peak + 'T00:00:00+05:30'), TIME_ZONE, 'dd MMM yyyy'), count: dailyMap[peak] } : null,
     delegates: delegates.reverse(),
     trash: trash,
+    campaign: campaign,
+    campaignTemplate: campaignTemplate,
     updatedAt: Utilities.formatDate(new Date(), TIME_ZONE, 'dd MMM yyyy, hh:mm a')
   };
+}
+
+function readCampaignItems_() {
+  const sheet = campaignSheet_();
+  const lastRow = sheet.getLastRow();
+  const rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, CAMPAIGN_HEADERS.length).getValues() : [];
+  const items = [];
+  rows.forEach((row, index) => {
+    const contactId = String(row[0] || '').trim();
+    const name = String(row[1] || '').replace(/^'/, '').trim();
+    const phone = String(row[2] || '').replace(/^'/, '').trim();
+    if (!contactId && !name && !phone) return;
+    items.push({
+      rowNumber: index + 2,
+      contactId: contactId || String(index + 2),
+      name: name,
+      phone: phone,
+      whatsapp: String(row[3] || '').replace(/^'/, '').trim() || phone,
+      zone: String(row[4] || '').replace(/^'/, '').trim() || 'Other',
+      unit: String(row[5] || '').replace(/^'/, '').trim() || 'General',
+      whatsappSent: String(row[6] || '').trim() === 'Yes',
+      callMade: String(row[7] || '').trim() === 'Yes',
+      updatedAt: row[8] instanceof Date ? Utilities.formatDate(row[8], TIME_ZONE, 'dd MMM, hh:mm a') : String(row[8] || '')
+    });
+  });
+  return items;
+}
+
+function importCampaign_(form, requestId) {
+  const auth = requireAdmin_(form, 'importCampaign', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  let parsed;
+  try {
+    parsed = JSON.parse(String(form.rowsJson || '[]'));
+  } catch (_) {
+    return adminResponse_({ action: 'importCampaign', ok: false, requestId: requestId, error: 'CSV ഡാറ്റ വായിക്കാൻ കഴിഞ്ഞില്ല.' });
+  }
+  if (!Array.isArray(parsed) || !parsed.length) {
+    return adminResponse_({ action: 'importCampaign', ok: false, requestId: requestId, error: 'ഇംപോർട്ട് ചെയ്യാൻ വിവരങ്ങളൊന്നും ഇല്ല.' });
+  }
+  const replaceExisting = form.replaceExisting === 'true';
+  const rowsToAppend = [];
+  parsed.slice(0, 2000).forEach(entry => {
+    if (!entry || typeof entry !== 'object') return;
+    const name = clean_(entry.name, 120);
+    const phone = clean_(entry.phone, 30);
+    const whatsapp = clean_(entry.whatsapp, 30) || phone;
+    const zone = clean_(entry.zone, 80) || 'Other';
+    const unit = clean_(entry.unit, 80) || 'General';
+    if (!name && !phone) return;
+    const id = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    rowsToAppend.push([id, safeCell_(name), safeCell_(phone), safeCell_(whatsapp), safeCell_(zone), safeCell_(unit), 'No', 'No', '']);
+  });
+  if (!rowsToAppend.length) {
+    return adminResponse_({ action: 'importCampaign', ok: false, requestId: requestId, error: 'ശരിയായ പേര്/ഫോൺ നമ്പർ കണ്ടെത്താനായില്ല.' });
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = campaignSheet_();
+    if (replaceExisting && sheet.getLastRow() > 1) {
+      sheet.getRange(2, 1, sheet.getLastRow() - 1, CAMPAIGN_HEADERS.length).clearContent();
+    }
+    const startRow = replaceExisting ? 2 : Math.max(2, sheet.getLastRow() + 1);
+    sheet.getRange(startRow, 1, rowsToAppend.length, CAMPAIGN_HEADERS.length).setValues(rowsToAppend);
+    return adminResponse_({ action: 'importCampaign', ok: true, requestId: requestId, importedCount: rowsToAppend.length, stats: getStats_() });
+  } catch (_) {
+    return adminResponse_({ action: 'importCampaign', ok: false, requestId: requestId, error: 'CSV സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateCampaignStatus_(form, requestId) {
+  const auth = requireAdmin_(form, 'updateCampaignStatus', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const contactId = clean_(form.contactId, 40);
+  const preferredRow = Number(form.rowNumber || 0);
+  const field = clean_(form.field, 30);
+  const value = form.value === 'Yes' ? 'Yes' : 'No';
+  const colIndex = field === 'whatsappSent' ? 7 : field === 'callMade' ? 8 : 0;
+  if (!contactId || !colIndex) {
+    return adminResponse_({ action: 'updateCampaignStatus', ok: false, requestId: requestId, error: 'അസാധുവായ അഭ്യർത്ഥന.' });
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = campaignSheet_();
+    const lastRow = sheet.getLastRow();
+    let rowIndex = 0;
+    if (preferredRow >= 2 && preferredRow <= lastRow && String(sheet.getRange(preferredRow, 1).getValue()).trim() === contactId) {
+      rowIndex = preferredRow;
+    } else if (lastRow >= 2) {
+      const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      for (let i = 0; i < ids.length; i++) {
+        if (String(ids[i][0]).trim() === contactId) { rowIndex = i + 2; break; }
+      }
+    }
+    if (!rowIndex) {
+      return adminResponse_({ action: 'updateCampaignStatus', ok: false, requestId: requestId, error: 'കോൺടാക്റ്റ് കണ്ടെത്താനായില്ല.' });
+    }
+    sheet.getRange(rowIndex, colIndex).setValue(value);
+    sheet.getRange(rowIndex, 9).setValue(new Date());
+    return adminResponse_({ action: 'updateCampaignStatus', ok: true, requestId: requestId, stats: getStats_() });
+  } catch (_) {
+    return adminResponse_({ action: 'updateCampaignStatus', ok: false, requestId: requestId, error: 'സ്റ്റാറ്റസ് അപ്‌ഡേറ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function saveCampaignTemplate_(form, requestId) {
+  const auth = requireAdmin_(form, 'saveCampaignTemplate', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const template = String(form.template || '').trim().slice(0, 1500);
+  PropertiesService.getScriptProperties().setProperty('MAHABBA_CAMPAIGN_TEMPLATE', template);
+  return adminResponse_({ action: 'saveCampaignTemplate', ok: true, requestId: requestId, campaignTemplate: template });
+}
+
+function clearCampaign_(form, requestId) {
+  const auth = requireAdmin_(form, 'clearCampaign', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = campaignSheet_();
+    if (sheet.getLastRow() > 1) {
+      sheet.deleteRows(2, sheet.getLastRow() - 1);
+    }
+    return adminResponse_({ action: 'clearCampaign', ok: true, requestId: requestId, stats: getStats_() });
+  } catch (_) {
+    return adminResponse_({ action: 'clearCampaign', ok: false, requestId: requestId, error: 'ക്യാമ്പെയ്ൻ ഡാറ്റ നീക്കാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function readTrashItems_() {
@@ -445,6 +590,18 @@ function trashSheet_() {
   if (!cache.get('mahabba-trash-ready')) {
     if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, TRASH_HEADERS.length).setValues([TRASH_HEADERS]);
     cache.put('mahabba-trash-ready', '1', 21600);
+  }
+  return sheet;
+}
+
+function campaignSheet_() {
+  const spreadsheet = spreadsheet_();
+  let sheet = spreadsheet.getSheetByName(CAMPAIGN_TAB);
+  if (!sheet) sheet = spreadsheet.insertSheet(CAMPAIGN_TAB);
+  const cache = CacheService.getScriptCache();
+  if (!cache.get('mahabba-campaign-ready')) {
+    if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, CAMPAIGN_HEADERS.length).setValues([CAMPAIGN_HEADERS]);
+    cache.put('mahabba-campaign-ready', '1', 21600);
   }
   return sheet;
 }

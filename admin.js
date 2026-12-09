@@ -14,18 +14,33 @@ const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
 const delegateSearch = document.querySelector('#delegate-search');
 const dashboardView = document.querySelector('#dashboard-view');
 const delegatesView = document.querySelector('#delegates-view');
+const campaignView = document.querySelector('#campaign-view');
 const settingsView = document.querySelector('#settings-view');
 const trashCountPill = document.querySelector('#trash-count');
 const trashNavBadge = document.querySelector('#trash-nav-badge');
+const campaignSummary = document.querySelector('#campaign-summary');
+const campaignTemplateInput = document.querySelector('#campaign-template');
+const saveCampaignTemplateBtn = document.querySelector('#save-campaign-template');
+const campaignStatusText = document.querySelector('#campaign-status-text');
+const campaignCsvInput = document.querySelector('#campaign-csv-input');
+const clearCampaignBtn = document.querySelector('#clear-campaign-btn');
+const campaignZoneFilter = document.querySelector('#campaign-zone-filter');
+const campaignUnitFilter = document.querySelector('#campaign-unit-filter');
+const campaignStatusFilter = document.querySelector('#campaign-status-filter');
+const campaignSearch = document.querySelector('#campaign-search');
+const campaignGroups = document.querySelector('#campaign-groups');
+const DEFAULT_CAMPAIGN_TEMPLATE = 'Assalamu Alaikum {name},\n\nWisdom Youth Thrissur ഒരുക്കുന്ന Mahabba Pre-Marital Workshop-ലേക്ക് സ്നേഹപൂർവ്വം ക്ഷണിക്കുന്നു.\nതീയതി: 2026 ഡിസംബർ 27 (ഞായർ)\nരജിസ്ട്രേഷൻ: https://mahabbatsr.vercel.app';
 const bottomNav = document.querySelector('#admin-bottom-nav');
 const bottomNavItems = [...document.querySelectorAll('.bottom-nav-item')];
 let allDelegates = [];
 let allTrash = [];
+let allCampaign = [];
 let requestNumber = 0;
 
 function setActiveTab(tab) {
   dashboardView.hidden = tab !== 'dashboard';
   delegatesView.hidden = tab !== 'delegates';
+  campaignView.hidden = tab !== 'campaign';
   settingsView.hidden = tab !== 'settings';
   bottomNavItems.forEach(button => {
     const active = button.dataset.tab === tab;
@@ -128,8 +143,14 @@ function renderStats(stats) {
   renderDailyHistory(stats.dailyHistory || []);
   allDelegates = Array.isArray(stats.delegates) ? stats.delegates : [];
   allTrash = Array.isArray(stats.trash) ? stats.trash : [];
+  allCampaign = Array.isArray(stats.campaign) ? stats.campaign : [];
+  if (campaignTemplateInput && !campaignTemplateInput.dataset.dirty) {
+    campaignTemplateInput.value = stats.campaignTemplate || localStorage.getItem('mahabba-campaign-template') || DEFAULT_CAMPAIGN_TEMPLATE;
+  }
   renderDelegates(allDelegates);
   renderTrash(allTrash);
+  syncCampaignFilters();
+  renderCampaign();
   document.querySelector('#updated-at').textContent = `അവസാനം പുതുക്കിയത് · ${stats.updatedAt || 'ഇപ്പോൾ'}`;
 }
 
@@ -334,6 +355,251 @@ document.querySelector('#trash-cards')?.addEventListener('click', event => {
 });
 
 delegateSearch?.addEventListener('input', () => renderDelegates(allDelegates));
+
+function getCampaignTemplate() {
+  return String(campaignTemplateInput?.value || DEFAULT_CAMPAIGN_TEMPLATE).trim() || DEFAULT_CAMPAIGN_TEMPLATE;
+}
+
+function buildCampaignMessage(name) {
+  const displayName = String(name || '').trim() || 'Suhruthe';
+  return getCampaignTemplate().replace(/\{name\}/gi, displayName);
+}
+
+function syncCampaignFilters() {
+  if (!campaignZoneFilter || !campaignUnitFilter) return;
+  const prevZone = campaignZoneFilter.value;
+  const prevUnit = campaignUnitFilter.value;
+  const zones = [...new Set(allCampaign.map(c => c.zone || 'Other'))].sort((a, b) => a.localeCompare(b));
+  campaignZoneFilter.innerHTML = `<option value="">എല്ലാ സോണുകളും (${zones.length})</option>` +
+    zones.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join('');
+  campaignZoneFilter.value = zones.includes(prevZone) ? prevZone : '';
+
+  const activeZone = campaignZoneFilter.value;
+  const units = [...new Set(allCampaign.filter(c => !activeZone || c.zone === activeZone).map(c => c.unit || 'General'))].sort((a, b) => a.localeCompare(b));
+  campaignUnitFilter.innerHTML = `<option value="">എല്ലാ യൂണിറ്റുകളും (${units.length})</option>` +
+    units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+  campaignUnitFilter.value = units.includes(prevUnit) ? prevUnit : '';
+  if (clearCampaignBtn) clearCampaignBtn.hidden = allCampaign.length === 0;
+}
+
+function renderCampaign() {
+  if (!campaignGroups || !campaignSummary) return;
+  const total = allCampaign.length;
+  const waSentCount = allCampaign.filter(c => c.whatsappSent).length;
+  const callMadeCount = allCampaign.filter(c => c.callMade).length;
+  const zoneCount = new Set(allCampaign.map(c => c.zone)).size;
+  campaignSummary.innerHTML = [
+    card('ആകെ കോൺടാക്റ്റുകൾ', total, `${zoneCount} സോണുകൾ`),
+    card('WhatsApp അയച്ചത്', waSentCount, `${total ? Math.round(waSentCount * 100 / total) : 0}%`),
+    card('Call ചെയ്തത്', callMadeCount, `${total ? Math.round(callMadeCount * 100 / total) : 0}%`),
+  ].join('');
+
+  const zoneVal = campaignZoneFilter?.value || '';
+  const unitVal = campaignUnitFilter?.value || '';
+  const statusVal = campaignStatusFilter?.value || '';
+  const query = String(campaignSearch?.value || '').trim().toLowerCase();
+
+  const filtered = allCampaign.filter(c => {
+    if (zoneVal && c.zone !== zoneVal) return false;
+    if (unitVal && c.unit !== unitVal) return false;
+    if (statusVal === 'waPending' && c.whatsappSent) return false;
+    if (statusVal === 'waSent' && !c.whatsappSent) return false;
+    if (statusVal === 'callPending' && c.callMade) return false;
+    if (statusVal === 'callMade' && !c.callMade) return false;
+    if (query && ![c.name, c.phone, c.whatsapp, c.zone, c.unit].some(v => String(v || '').toLowerCase().includes(query))) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    campaignGroups.innerHTML = total
+      ? '<p class="stat-detail">തിരഞ്ഞെടുത്ത ഫിൽറ്ററിൽ കോൺടാക്റ്റുകളൊന്നും ഇല്ല.</p>'
+      : '<p class="stat-detail">CSV ഫയൽ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ Zone & Unit ക്രമത്തിൽ കോൺടാക്റ്റുകൾ ഇവിടെ കാണാം.</p>';
+    return;
+  }
+
+  const byZone = new Map();
+  filtered.forEach(item => {
+    const z = item.zone || 'Other';
+    const u = item.unit || 'General';
+    if (!byZone.has(z)) byZone.set(z, new Map());
+    const unitMap = byZone.get(z);
+    if (!unitMap.has(u)) unitMap.set(u, []);
+    unitMap.get(u).push(item);
+  });
+
+  campaignGroups.innerHTML = [...byZone.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([zoneName, unitMap]) => {
+    const zoneTotal = [...unitMap.values()].reduce((sum, list) => sum + list.length, 0);
+    const unitsHtml = [...unitMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([unitName, members]) => {
+      const membersHtml = members.map(m => {
+        const telHref = sanitizeTel(m.phone);
+        const waDigits = sanitizeWhatsapp(m.whatsapp || m.phone);
+        const waHref = waDigits ? `https://wa.me/${escapeHtml(waDigits)}?text=${encodeURIComponent(buildCampaignMessage(m.name))}` : '';
+        const callBtn = telHref ? `<a class="delegate-action call-action" href="tel:${escapeHtml(telHref)}">${ICONS.phone}<span>${escapeHtml(m.phone)}</span></a>` : '';
+        const waBtn = waHref ? `<a class="delegate-action whatsapp-action" href="${waHref}" target="_blank" rel="noopener noreferrer">${ICONS.whatsapp}<span>WhatsApp</span></a>` : '';
+        const waToggle = `<button type="button" class="delegate-action ${m.whatsappSent ? 'campaign-done-wa' : 'campaign-todo-btn'}" data-campaign-field="whatsappSent" data-value="${m.whatsappSent ? 'No' : 'Yes'}" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.check}<span>${m.whatsappSent ? 'WhatsApp Sent' : 'Mark WhatsApp Sent'}</span></button>`;
+        const callToggle = `<button type="button" class="delegate-action ${m.callMade ? 'campaign-done-call' : 'campaign-todo-btn'}" data-campaign-field="callMade" data-value="${m.callMade ? 'No' : 'Yes'}" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.phone}<span>${m.callMade ? 'Call Made' : 'Mark Call Made'}</span></button>`;
+        return `<article class="delegate-card campaign-card${m.whatsappSent && m.callMade ? ' is-done' : ''}">
+          <div class="delegate-card-top">
+            <strong class="delegate-name">${escapeHtml(m.name || 'Unnamed')}</strong>
+            <span class="delegate-badge">${escapeHtml(m.unit)}</span>
+          </div>
+          <div class="delegate-actions">${callBtn}${waBtn}${waToggle}${callToggle}</div>
+        </article>`;
+      }).join('');
+      return `<div class="unit-group">
+        <div class="unit-header"><strong>${escapeHtml(unitName)}</strong><span>${number.format(members.length)} പേർ</span></div>
+        <div class="delegate-grid">${membersHtml}</div>
+      </div>`;
+    }).join('');
+    return `<section class="zone-group">
+      <div class="zone-header"><h3>${escapeHtml(zoneName)}</h3><span>${number.format(zoneTotal)} പേർ · ${number.format(unitMap.size)} യൂണിറ്റുകൾ</span></div>
+      ${unitsHtml}
+    </section>`;
+  }).join('');
+}
+
+function parseCsvText(text) {
+  const clean = String(text || '').replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (inQuotes) {
+      if (ch === '"' && clean[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else cell += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && clean[i + 1] === '\n') i++;
+      row.push(cell.trim());
+      if (row.some(v => v !== '')) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell.trim());
+  if (row.some(v => v !== '')) rows.push(row);
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => h.toLowerCase().replace(/[\s_-]+/g, ''));
+  const findCol = candidates => headers.findIndex(h => candidates.some(c => h === c || h.includes(c)));
+  const nameIdx = findCol(['name', 'fullname', 'member', 'delegate', 'പേര്']);
+  const phoneIdx = findCol(['phone', 'mobile', 'phonenumber', 'mobilenumber', 'contact', 'number', 'ഫോൺ']);
+  const waIdx = findCol(['whatsapp', 'whatsappnumber', 'wa']);
+  const zoneIdx = findCol(['zone', 'mandalam', 'area', 'സോൺ', 'മേഖല']);
+  const unitIdx = findCol(['unit', 'branch', 'place', 'യൂണിറ്റ്']);
+  return rows.slice(1).map(cols => {
+    const name = nameIdx >= 0 ? cols[nameIdx] || '' : cols[0] || '';
+    const phone = phoneIdx >= 0 ? cols[phoneIdx] || '' : cols[1] || '';
+    const whatsapp = waIdx >= 0 ? cols[waIdx] || '' : phone;
+    const zone = zoneIdx >= 0 ? cols[zoneIdx] || '' : 'Other';
+    const unit = unitIdx >= 0 ? cols[unitIdx] || '' : 'General';
+    return { name, phone, whatsapp, zone, unit };
+  }).filter(item => item.name || item.phone);
+}
+
+campaignTemplateInput?.addEventListener('input', () => {
+  campaignTemplateInput.dataset.dirty = '1';
+  localStorage.setItem('mahabba-campaign-template', campaignTemplateInput.value);
+  renderCampaign();
+});
+
+saveCampaignTemplateBtn?.addEventListener('click', async () => {
+  const token = sessionStorage.getItem(SESSION_KEY);
+  const template = getCampaignTemplate();
+  localStorage.setItem('mahabba-campaign-template', template);
+  if (!token) return;
+  saveCampaignTemplateBtn.disabled = true;
+  campaignStatusText.textContent = 'സേവ് ചെയ്യുന്നു…';
+  try {
+    const result = await postAppsScript('saveCampaignTemplate', { sessionToken: token, template });
+    if (!result?.ok) throw new Error(result?.error || 'സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
+    delete campaignTemplateInput.dataset.dirty;
+    campaignStatusText.textContent = 'ടെംപ്ലേറ്റ് സേവ് ചെയ്തു!';
+  } catch (err) {
+    campaignStatusText.textContent = err.message || 'പിശക് സംഭവിച്ചു.';
+  } finally {
+    saveCampaignTemplateBtn.disabled = false;
+  }
+});
+
+campaignCsvInput?.addEventListener('change', async () => {
+  const file = campaignCsvInput.files?.[0];
+  campaignCsvInput.value = '';
+  if (!file) return;
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (!token) return;
+  campaignStatusText.textContent = 'CSV വായിക്കുന്നു…';
+  try {
+    const text = await file.text();
+    const parsed = parseCsvText(text);
+    if (!parsed.length) throw new Error('CSV-ൽ ശരിയായ വിവരങ്ങളില്ല.');
+    const replaceExisting = allCampaign.length > 0 && window.confirm(`നിലവിൽ ${allCampaign.length} കോൺടാക്റ്റുകൾ ഉണ്ട്. പുതിയ CSV കൊണ്ട് പഴയവ മാറ്റണോ? (Cancel അമർത്തിയാൽ കൂടെ ചേർക്കും)`);
+    campaignStatusText.textContent = `${parsed.length} കോൺടാക്റ്റുകൾ അപ്‌ലോഡ് ചെയ്യുന്നു…`;
+    const result = await postAppsScript('importCampaign', {
+      sessionToken: token,
+      rowsJson: JSON.stringify(parsed),
+      replaceExisting: replaceExisting ? 'true' : 'false',
+    });
+    if (!result?.ok) throw new Error(result?.error || 'അപ്‌ലോഡ് പരാജയപ്പെട്ടു.');
+    if (result.stats) renderStats(result.stats);
+    campaignStatusText.textContent = `${result.importedCount || parsed.length} കോൺടാക്റ്റുകൾ ചേർത്തു!`;
+  } catch (err) {
+    campaignStatusText.textContent = err.message || 'CSV അപ്‌ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല.';
+  }
+});
+
+clearCampaignBtn?.addEventListener('click', async () => {
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (!token || !window.confirm('ക്യാമ്പെയ്നിലെ എല്ലാ കോൺടാക്റ്റുകളും നീക്കം ചെയ്യണോ?')) return;
+  clearCampaignBtn.disabled = true;
+  try {
+    const result = await postAppsScript('clearCampaign', { sessionToken: token });
+    if (!result?.ok) throw new Error(result?.error || 'നീക്കം ചെയ്യാൻ കഴിഞ്ഞില്ല.');
+    if (result.stats) renderStats(result.stats);
+    campaignStatusText.textContent = 'ക്യാമ്പെയ്ൻ ഡാറ്റ ക്ലിയർ ചെയ്തു.';
+  } catch (err) {
+    campaignStatusText.textContent = err.message || 'പിശക് സംഭവിച്ചു.';
+  } finally {
+    clearCampaignBtn.disabled = false;
+  }
+});
+
+campaignZoneFilter?.addEventListener('change', () => { syncCampaignFilters(); renderCampaign(); });
+campaignUnitFilter?.addEventListener('change', renderCampaign);
+campaignStatusFilter?.addEventListener('change', renderCampaign);
+campaignSearch?.addEventListener('input', renderCampaign);
+
+campaignGroups?.addEventListener('click', async event => {
+  const button = event.target.closest('button[data-campaign-field]');
+  if (!button) return;
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (!token) return;
+  const contactId = button.dataset.id;
+  const rowNumber = button.dataset.row;
+  const field = button.dataset.campaignField;
+  const value = button.dataset.value;
+  button.disabled = true;
+  try {
+    const result = await postAppsScript('updateCampaignStatus', { sessionToken: token, contactId, rowNumber, field, value });
+    if (!result?.ok) {
+      if (result?.code === 'UNAUTHORIZED') { sessionStorage.removeItem(SESSION_KEY); showLogin('സെഷൻ അവസാനിച്ചു. വീണ്ടും ലോഗിൻ ചെയ്യുക.'); return; }
+      throw new Error(result?.error || 'അപ്‌ഡേറ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
+    }
+    if (result.stats) renderStats(result.stats);
+  } catch (err) {
+    dashboardError.textContent = err.message || 'അപ്‌ഡേറ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല.';
+    dashboardError.hidden = false;
+    button.disabled = false;
+  }
+});
 
 async function loadDashboard(token) {
   refreshButton.disabled = true;

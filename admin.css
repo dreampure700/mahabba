@@ -46,7 +46,7 @@ a { color:inherit; text-decoration:none; }
 .rank-row.top-district .rank-label { color:var(--deep); font-weight:700; }
 .rank-row.top-district .rank-fill { background:var(--berry); }
 .rank-value { text-align:right; font:700 13px system-ui,sans-serif; font-variant-numeric:tabular-nums; }
-.daily-panel,.places-panel,.delegates-panel,.settings-panel { margin-top:14px; }
+.daily-panel,.places-panel,.delegates-panel,.campaign-panel,.settings-panel { margin-top:14px; }
 .history-panel { margin-top:14px; }
 .delegate-header { flex-wrap:wrap; gap:10px; }
 .delegate-search { min-width:min(100%,250px); min-height:38px; border:1px solid var(--line); border-radius:999px; padding:6px 14px; background:#fff; color:var(--ink); font-size:13px; outline:none; }
@@ -98,6 +98,31 @@ a { color:inherit; text-decoration:none; }
 .settings-note { margin:0 0 14px; color:var(--muted); font-size:13px; }
 .trash-count-pill { padding:3px 11px; border-radius:999px; background:var(--rose); color:var(--deep); font-size:12px; font-weight:700; }
 .nav-trash-badge { display:inline-block; min-width:17px; margin-left:3px; padding:0 5px; border-radius:999px; background:var(--berry); color:#fff; font-size:10px; line-height:17px; text-align:center; }
+.campaign-header-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.campaign-upload-btn,.campaign-clear-btn,.campaign-save-template { min-height:36px; display:inline-flex; align-items:center; justify-content:center; padding:6px 14px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; }
+.campaign-upload-btn { background:var(--berry); color:#fff; }
+.campaign-clear-btn { border:1px solid #ecc6cb; background:#fff4f5; color:#a53442; }
+.campaign-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+.campaign-template-box { display:grid; gap:8px; padding:12px; margin-bottom:14px; border:1px solid var(--line); border-radius:14px; background:#fff9f7; }
+.template-label { font-size:12px; font-weight:600; color:var(--deep); }
+.campaign-template-box textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:13px/1.5 var(--sans); resize:vertical; outline:none; }
+.campaign-template-box textarea:focus { border-color:var(--berry); }
+.template-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.campaign-save-template { border:1px solid var(--line); background:#fff; color:var(--deep); }
+.campaign-status-text { font-size:12px; font-weight:600; color:var(--berry); }
+.campaign-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:16px; }
+.campaign-filters select,.campaign-filters input { width:100%; min-width:0; min-height:38px; border:1px solid var(--line); border-radius:999px; padding:6px 12px; background:#fff; color:var(--ink); font-size:12px; outline:none; }
+.campaign-groups { display:grid; gap:16px; }
+.zone-group { display:grid; gap:12px; padding:14px; border:1px solid var(--line); border-radius:16px; background:#fff9f8; }
+.zone-header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+.zone-header h3 { margin:0; color:var(--deep); font-size:17px; }
+.zone-header span { color:var(--muted); font-size:12px; font-weight:600; }
+.unit-group { display:grid; gap:8px; }
+.unit-header { display:flex; align-items:center; justify-content:space-between; padding:4px 8px; border-radius:8px; background:var(--rose); color:var(--deep); font-size:13px; }
+.campaign-card.is-done { border-color:#cfe2d7; background:#f7fcf9; }
+.campaign-todo-btn { border:1px solid var(--line); background:#fff; color:var(--muted); }
+.campaign-done-wa { border:1px solid #b8dec8; background:#e7f6ed; color:#1f7a4c; }
+.campaign-done-call { border:1px solid #c6dbf7; background:#edf5ff; color:#1d4ed8; }
 .daily-chart { min-height:162px; display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); align-items:end; gap:6px; padding-top:10px; border-bottom:1px solid var(--line); }
 .daily-item { height:145px; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; }
 .daily-bar-wrap { width:100%; height:112px; display:flex; align-items:flex-end; justify-content:center; }
@@ -114,7 +139,7 @@ footer { width:min(100% - 32px,980px); min-height:60px; margin:auto; display:fle
 footer>span:first-child { color:var(--berry); font-weight:700; }
 body.has-bottom-nav .admin-main { padding-bottom:96px; }
 body.has-bottom-nav footer { padding-bottom:78px; }
-.admin-bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:40; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:8px max(12px,calc(50% - 260px)) calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fffdfcf2; backdrop-filter:blur(10px); box-shadow:0 -8px 26px #4b28300d; }
+.admin-bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:40; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:8px max(8px,calc(50% - 300px)) calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fffdfcf2; backdrop-filter:blur(10px); box-shadow:0 -8px 26px #4b28300d; }
 .bottom-nav-item { min-height:50px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:0; border-radius:14px; background:transparent; color:var(--muted); font-size:12px; font-weight:600; cursor:pointer; transition:background .15s,color .15s; }
 .bottom-nav-item svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .bottom-nav-item.active { background:var(--rose); color:var(--deep); font-weight:700; }
@@ -127,7 +152,10 @@ body.has-bottom-nav footer { padding-bottom:78px; }
   .stat-value { font-size:25px; }
   .dashboard-columns { grid-template-columns:1fr; gap:10px; margin-top:10px; }
   .panel { padding:14px; border-radius:16px; }
-  .daily-panel,.history-panel,.places-panel,.delegates-panel,.settings-panel { margin-top:10px; }
+  .daily-panel,.history-panel,.places-panel,.delegates-panel,.campaign-panel,.settings-panel { margin-top:10px; }
+  .campaign-summary { grid-template-columns:1fr; gap:8px; }
+  .campaign-filters { grid-template-columns:1fr; }
+  .bottom-nav-item { font-size:10px; }
   .delegate-grid { grid-template-columns:1fr; }
   .delegate-search { width:100%; }
   .daily-chart { gap:3px; }
