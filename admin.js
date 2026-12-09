@@ -496,18 +496,20 @@ function renderCampaign() {
         const waDigits = sanitizeWhatsapp(m.whatsapp || m.phone);
         const msg = buildCampaignMessage(m.name);
         const waHref = waDigits ? (msg ? `https://wa.me/${escapeHtml(waDigits)}?text=${encodeURIComponent(msg)}` : `https://wa.me/${escapeHtml(waDigits)}`) : '';
-        const callBtn = telHref ? `<a class="delegate-action call-action" href="tel:${escapeHtml(telHref)}">${ICONS.phone}<span>${escapeHtml(m.phone)}</span></a>` : '';
-        const waBtn = waHref ? `<a class="delegate-action whatsapp-action" href="${waHref}" target="_blank" rel="noopener noreferrer">${ICONS.whatsapp}<span>WhatsApp</span></a>` : '';
-        const waToggle = `<button type="button" class="delegate-action ${m.whatsappSent ? 'campaign-done-wa' : 'campaign-todo-btn'}" data-campaign-field="whatsappSent" data-value="${m.whatsappSent ? 'No' : 'Yes'}" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.check}<span>${m.whatsappSent ? 'WhatsApp Sent' : 'Mark WhatsApp Sent'}</span></button>`;
-        const callToggle = `<button type="button" class="delegate-action ${m.callMade ? 'campaign-done-call' : 'campaign-todo-btn'}" data-campaign-field="callMade" data-value="${m.callMade ? 'No' : 'Yes'}" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.phone}<span>${m.callMade ? 'Call Made' : 'Mark Call Made'}</span></button>`;
+        const callBtn = telHref ? `<a class="delegate-action ${m.callMade ? 'campaign-done-call' : 'call-action'}" href="tel:${escapeHtml(telHref)}" data-auto-field="callMade" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.phone}<span>${m.callMade ? `✓ Called · ${escapeHtml(m.phone)}` : escapeHtml(m.phone)}</span></a>` : '';
+        const waBtn = waHref ? `<a class="delegate-action ${m.whatsappSent ? 'campaign-done-wa' : 'whatsapp-action'}" href="${waHref}" target="_blank" rel="noopener noreferrer" data-auto-field="whatsappSent" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.whatsapp}<span>${m.whatsappSent ? '✓ WhatsApp Sent' : 'WhatsApp'}</span></a>` : '';
+        const statusPills = [
+          m.whatsappSent ? `<button type="button" class="status-reset-pill wa" title="അൺമാർക്ക് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക" data-campaign-field="whatsappSent" data-value="No" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">✓ WA ✕</button>` : '',
+          m.callMade ? `<button type="button" class="status-reset-pill call" title="അൺമാർക്ക് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക" data-campaign-field="callMade" data-value="No" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">✓ Call ✕</button>` : '',
+        ].filter(Boolean).join('');
         const desigLine = m.designation ? `<p class="campaign-designation">${escapeHtml(m.designation)}</p>` : '';
         return `<article class="delegate-card campaign-card${m.whatsappSent && m.callMade ? ' is-done' : ''}">
           <div class="delegate-card-top">
             <strong class="delegate-name">${escapeHtml(m.name || 'Unnamed')}</strong>
-            <span class="delegate-badge">${escapeHtml(m.unit)}</span>
+            <div class="delegate-badges">${statusPills}<span class="delegate-badge">${escapeHtml(m.unit)}</span></div>
           </div>
           ${desigLine}
-          <div class="delegate-actions">${callBtn}${waBtn}${waToggle}${callToggle}</div>
+          <div class="delegate-actions">${callBtn}${waBtn}</div>
         </article>`;
       }).join('');
       return `<div class="unit-group">
@@ -650,6 +652,29 @@ campaignStatusFilter?.addEventListener('change', renderCampaign);
 campaignSearch?.addEventListener('input', renderCampaign);
 
 campaignGroups?.addEventListener('click', async event => {
+  const autoLink = event.target.closest('a[data-auto-field]');
+  if (autoLink) {
+    const token = sessionStorage.getItem(SESSION_KEY);
+    const contactId = autoLink.dataset.id;
+    const rowNumber = autoLink.dataset.row;
+    const field = autoLink.dataset.autoField;
+    const contact = allCampaign.find(c => c.contactId === contactId);
+    if (!token || !contactId || !field || (contact && contact[field])) return;
+    if (contact) contact[field] = true;
+    autoLink.classList.remove('call-action', 'whatsapp-action');
+    autoLink.classList.add(field === 'callMade' ? 'campaign-done-call' : 'campaign-done-wa');
+    const labelSpan = autoLink.querySelector('span');
+    if (labelSpan) {
+      labelSpan.textContent = field === 'callMade' ? `✓ Called · ${contact?.phone || ''}` : '✓ WhatsApp Sent';
+    }
+    postAppsScript('updateCampaignStatus', { sessionToken: token, contactId, rowNumber, field, value: 'Yes' })
+      .then(result => {
+        if (result?.ok && result.stats) renderStats(result.stats);
+      })
+      .catch(() => {});
+    return;
+  }
+
   const button = event.target.closest('button[data-campaign-field]');
   if (!button) return;
   const token = sessionStorage.getItem(SESSION_KEY);
