@@ -204,6 +204,15 @@ button, input, select { font: inherit; }
 .venue-card.gents strong { color: #1d4ed8; }
 .venue-card.ladies { border-color: #f3cddc; background: #fff4f8; }
 .venue-card.ladies strong { color: #be185d; }
+.venue-map-link { justify-self: start; margin-top: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-decoration: none; }
+.gents .venue-map-link { background: #dbeafe; color: #1d4ed8; }
+.ladies .venue-map-link { background: #fce7f3; color: #be185d; }
+.success-venue { width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); display: grid; gap: 3px; text-align: left; font-size: 12px; line-height: 1.45; }
+.success-venue.gents { border-color: #cfe0f5; background: #f5f9ff; }
+.success-venue.gents > strong { color: #1d4ed8; font-size: 12px; }
+.success-venue.ladies { border-color: #f3cddc; background: #fff4f8; }
+.success-venue.ladies > strong { color: #be185d; font-size: 12px; }
+.success-venue > span { color: var(--ink); }
 .faculty-section { width: min(100%, 560px); margin: 16px auto 4px; padding: 14px 16px; border: 1px solid #efdce0; border-radius: 18px; background: #fffcfba8; }
 .faculty-kicker { margin: 0 0 10px; color: var(--berry); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .faculty-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }

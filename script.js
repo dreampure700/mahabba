@@ -13,9 +13,14 @@ const utrInput = document.querySelector('#utr-input');
 const utrSubmitButton = document.querySelector('#utr-submit');
 const utrStatus = document.querySelector('#utr-status');
 const whatsappConfirmLink = document.querySelector('#whatsapp-confirm');
+const successVenue = document.querySelector('#success-venue');
+const successVenueLabel = document.querySelector('#success-venue-label');
+const successVenueText = document.querySelector('#success-venue-text');
+const successVenueMap = document.querySelector('#success-venue-map');
 let lastSubmissionId = '';
 let lastRegistrantName = '';
 let lastRegistrantPhone = '';
+let lastRegistrantSex = '';
 const registrationDialog = document.querySelector('#registration-dialog');
 const openRegistrationButton = document.querySelector('#open-registration');
 const closeRegistrationButton = document.querySelector('#close-registration');
@@ -132,6 +137,7 @@ form.addEventListener('submit', async (event) => {
     lastSubmissionId = submissionId;
     lastRegistrantName = form.elements.name.value.trim();
     lastRegistrantPhone = form.elements.phone.value.trim();
+    lastRegistrantSex = form.elements.sex.value;
     setupPaymentActions();
     form.classList.add('is-submitted');
     success.hidden = false;
@@ -147,6 +153,16 @@ form.addEventListener('submit', async (event) => {
 });
 
 function setupPaymentActions() {
+  if (successVenue && (lastRegistrantSex === 'female' || lastRegistrantSex === 'male')) {
+    const isFemale = lastRegistrantSex === 'female';
+    successVenue.className = `success-venue ${isFemale ? 'ladies' : 'gents'}`;
+    successVenueLabel.textContent = t(isFemale ? 'ladiesVenueLabel' : 'gentsVenueLabel');
+    successVenueText.textContent = t(isFemale ? 'ladiesVenueText' : 'gentsVenueText');
+    successVenueMap.href = isFemale
+      ? 'https://www.google.com/maps/dir/?api=1&destination=Ambilikala+Arcade,+Kottappuram+Bridge,+M.+G.+Road,+Thrissur'
+      : 'https://www.google.com/maps/dir/?api=1&destination=JMA+Conference+Hall,+Near+Salafi+Masjid,+Poothole,+Thrissur';
+    successVenue.hidden = false;
+  }
   const cfg = window.MAHABBA_PAYMENT_CONFIG || {};
   const amount = Number(cfg.amount) > 0 ? Number(cfg.amount) : 1200;
   const upiId = String(cfg.upiId || '').trim();

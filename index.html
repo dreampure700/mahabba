@@ -70,10 +70,12 @@
             <div class="venue-card gents">
               <strong data-i18n="gentsVenueLabel">Gents Venue</strong>
               <span data-i18n="gentsVenueText">JMA Conference Hall, Near Salafi Masjid, Poothole, Thrissur</span>
+              <a class="venue-map-link" href="https://www.google.com/maps/dir/?api=1&destination=JMA+Conference+Hall,+Near+Salafi+Masjid,+Poothole,+Thrissur" target="_blank" rel="noopener noreferrer" data-i18n="getDirections">Directions ↗</a>
             </div>
             <div class="venue-card ladies">
               <strong data-i18n="ladiesVenueLabel">Ladies Venue</strong>
               <span data-i18n="ladiesVenueText">Ambilikala Arcade, Kottappuram Bridge, M. G. Road, Thrissur</span>
+              <a class="venue-map-link" href="https://www.google.com/maps/dir/?api=1&destination=Ambilikala+Arcade,+Kottappuram+Bridge,+M.+G.+Road,+Thrissur" target="_blank" rel="noopener noreferrer" data-i18n="getDirections">Directions ↗</a>
             </div>
           </div>
         </div>
@@ -169,6 +171,11 @@
         <div class="form-success" id="form-success" role="status" aria-live="polite" hidden>
           <span aria-hidden="true">✿</span><strong data-i18n="thanks">Thank you!</strong>
           <p data-i18n="registrationReceived">Your registration has been received.</p>
+          <div class="success-venue" id="success-venue" hidden>
+            <strong id="success-venue-label"></strong>
+            <span id="success-venue-text"></span>
+            <a class="venue-map-link" id="success-venue-map" href="#" target="_blank" rel="noopener noreferrer" data-i18n="getDirections">Directions ↗</a>
+          </div>
           <div class="payment-box" id="payment-box">
             <p class="payment-title" data-i18n="payFeeTitle">Complete registration fee · ₹1,200</p>
             <p class="payment-seat-note" data-i18n="seatReserveNote">Kindly note: Your registration and seat reservation will be confirmed only after the fee payment is received.</p>
