@@ -12,6 +12,7 @@ const number = new Intl.NumberFormat('ml-IN');
 const SESSION_KEY = 'mahabba-admin-session';
 const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
 const delegateSearch = document.querySelector('#delegate-search');
+const delegatePaymentFilter = document.querySelector('#delegate-payment-filter');
 const dashboardView = document.querySelector('#dashboard-view');
 const delegatesView = document.querySelector('#delegates-view');
 const campaignView = document.querySelector('#campaign-view');
@@ -178,8 +179,8 @@ function renderStats(stats) {
     document.querySelector('#stats-grid').innerHTML = [
       card('ആകെ രജിസ്ട്രേഷൻ', total, 'എല്ലാ ദിവസങ്ങളും', true),
       card('ഇന്ന്', stats.today || 0, 'ഇന്നത്തെ തീയതി'),
-      card('പണമടച്ചവർ', stats.paidCount || 0, `₹${number.format((stats.paidCount || 0) * 1200)}`),
-      card('പണമടയ്ക്കാനുള്ളവർ', stats.pendingCount || 0, 'Pending / UTR'),
+      card('Paid', stats.paidCount || 0, `₹${number.format((stats.paidCount || 0) * 1200)} · പണമടച്ചവർ`),
+      card('Not Paid', stats.pendingCount || 0, 'പണമടയ്ക്കാനുള്ളവർ'),
       card('പുരുഷൻ', male, `${total ? number.format(Math.round(male * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
       card('സ്ത്രീ', female, `${total ? number.format(Math.round(female * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
       card('ഈ മാസം', stats.thisMonth || 0, 'രജിസ്ട്രേഷൻ തീയതി പ്രകാരം'),
@@ -279,8 +280,15 @@ function formatDob(dob) {
 function renderDelegates(rows) {
   const target = document.querySelector('#delegate-cards');
   const query = String(delegateSearch?.value || '').trim().toLowerCase();
-  const filtered = query ? rows.filter(item => [item.name, item.place, item.district, item.phone, item.whatsapp]
-    .some(field => String(field || '').toLowerCase().includes(query))) : rows;
+  const payFilter = delegatePaymentFilter?.value || '';
+  const filtered = rows.filter(item => {
+    const isPaid = item.paymentStatus === 'Paid';
+    if (payFilter === 'paid' && !isPaid) return false;
+    if (payFilter === 'notPaid' && isPaid) return false;
+    if (query && ![item.name, item.place, item.district, item.phone, item.whatsapp]
+      .some(field => String(field || '').toLowerCase().includes(query))) return false;
+    return true;
+  });
   if (!filtered.length) {
     target.innerHTML = '<p class="stat-detail">രജിസ്ട്രേഷൻ വിവരങ്ങൾ ലഭ്യമല്ല.</p>';
     return;
@@ -301,10 +309,10 @@ function renderDelegates(rows) {
       : '';
     const paymentStatus = item.paymentStatus === 'Paid' ? 'Paid' : item.paymentStatus === 'UTR Submitted' ? 'UTR Submitted' : 'Pending';
     const paymentClass = paymentStatus === 'Paid' ? 'paid' : paymentStatus === 'UTR Submitted' ? 'utr' : 'pending';
-    const paymentLabel = paymentStatus === 'Paid' ? '✓ Paid' : paymentStatus === 'UTR Submitted' ? 'UTR ലഭിച്ചു' : 'Pending';
+    const paymentLabel = paymentStatus === 'Paid' ? '✓ Paid' : paymentStatus === 'UTR Submitted' ? 'Not Paid (UTR)' : 'Not Paid';
     const nextPaymentStatus = paymentStatus === 'Paid' ? 'Pending' : 'Paid';
     const paymentButton = item.rowKey
-      ? `<button type="button" class="delegate-action ${paymentStatus === 'Paid' ? 'pending-toggle-action' : 'paid-toggle-action'}" data-action="updatePaymentStatus" data-payment="${nextPaymentStatus}" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${paymentStatus === 'Paid' ? ICONS.undo : ICONS.check}<span>${paymentStatus === 'Paid' ? 'Mark Pending' : 'Mark Paid'}</span></button>`
+      ? `<button type="button" class="delegate-action ${paymentStatus === 'Paid' ? 'pending-toggle-action' : 'paid-toggle-action'}" data-action="updatePaymentStatus" data-payment="${nextPaymentStatus}" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${paymentStatus === 'Paid' ? ICONS.undo : ICONS.check}<span>${paymentStatus === 'Paid' ? 'Set Not Paid' : 'Mark Paid'}</span></button>`
       : '';
     const deleteButton = item.rowKey
       ? `<button type="button" class="delegate-action delete-action" data-action="deleteDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${ICONS.trash}<span>ഡിലീറ്റ്</span></button>`
@@ -412,6 +420,7 @@ document.querySelector('#trash-cards')?.addEventListener('click', event => {
 });
 
 delegateSearch?.addEventListener('input', () => renderDelegates(allDelegates));
+delegatePaymentFilter?.addEventListener('change', () => renderDelegates(allDelegates));
 
 function getCampaignTemplate() {
   return String(campaignTemplateInput?.value || '').trim();

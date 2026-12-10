@@ -56,7 +56,14 @@
         <section class="panel delegates-panel">
           <div class="panel-title delegate-header">
             <div><p class="eyebrow">മുഴുവൻ വിവരങ്ങൾ</p><h2>രജിസ്റ്റർ ചെയ്തവർ</h2></div>
-            <input class="delegate-search" id="delegate-search" type="search" placeholder="പേര്, സ്ഥലം, ജില്ല, ഫോൺ…" aria-label="രജിസ്റ്റർ ചെയ്തവരെ തിരയുക">
+            <div class="delegate-controls">
+              <select class="delegate-payment-filter" id="delegate-payment-filter" aria-label="Payment filter">
+                <option value="">All</option>
+                <option value="paid">Paid</option>
+                <option value="notPaid">Not Paid</option>
+              </select>
+              <input class="delegate-search" id="delegate-search" type="search" placeholder="പേര്, സ്ഥലം, ജില്ല, ഫോൺ…" aria-label="രജിസ്റ്റർ ചെയ്തവരെ തിരയുക">
+            </div>
           </div>
           <div id="delegate-cards" class="delegate-grid"></div>
         </section>

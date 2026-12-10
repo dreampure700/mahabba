@@ -49,6 +49,8 @@ a { color:inherit; text-decoration:none; }
 .daily-panel,.places-panel,.delegates-panel,.campaign-panel,.settings-panel { margin-top:14px; }
 .history-panel { margin-top:14px; }
 .delegate-header { flex-wrap:wrap; gap:10px; }
+.delegate-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.delegate-payment-filter { min-height:38px; border:1px solid var(--line); border-radius:999px; padding:6px 12px; background:#fff; color:var(--ink); font-size:13px; font-weight:600; outline:none; }
 .delegate-search { min-width:min(100%,250px); min-height:38px; border:1px solid var(--line); border-radius:999px; padding:6px 14px; background:#fff; color:var(--ink); font-size:13px; outline:none; }
 .delegate-search:focus { border-color:var(--berry); box-shadow:0 0 0 3px #97466519; }
 .delegate-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
