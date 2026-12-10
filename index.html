@@ -65,8 +65,17 @@
         <div class="event-details">
           <p class="event-date" data-i18n="eventDate">Sunday, December 27, 2026</p>
           <p><span data-i18n="eventTime">9:00 AM – 4:00 PM</span> <span class="event-zone" data-i18n="eventZone">· India time</span></p>
-          <p class="event-venue" data-i18n="eventVenue">Venue to be announced</p>
           <p class="event-fee" data-i18n="registrationFee">Registration fee: ₹1,200</p>
+          <div class="venue-grid" aria-label="Separate venues for men and women">
+            <div class="venue-card gents">
+              <strong data-i18n="gentsVenueLabel">Gents Venue</strong>
+              <span data-i18n="gentsVenueText">JMA Conference Hall, Near Salafi Masjid, Poothole, Thrissur</span>
+            </div>
+            <div class="venue-card ladies">
+              <strong data-i18n="ladiesVenueLabel">Ladies Venue</strong>
+              <span data-i18n="ladiesVenueText">Ambilikala Arcade, Kottappuram Bridge, M. G. Road, Thrissur</span>
+            </div>
+          </div>
         </div>
         <div class="countdown" role="timer" aria-label="Time until the workshop begins" data-i18n-aria="countdownLabel">
           <div class="time-unit"><strong id="days">00</strong><span data-i18n="days">Days</span></div>
@@ -79,6 +88,20 @@
         </div>
         <p class="event-status" id="event-status" aria-live="polite" hidden></p>
         <button class="button" type="button" id="open-registration" data-i18n="registerNow">Register Now</button>
+      </section>
+      <section class="faculty-section" aria-labelledby="faculty-title">
+        <p class="faculty-kicker" id="faculty-title" data-i18n="facultyTitle">Faculty</p>
+        <ul class="faculty-grid">
+          <li data-i18n="faculty1">Swadiq Madeeni</li>
+          <li data-i18n="faculty2">Nishad Salafi</li>
+          <li data-i18n="faculty3">Thajudheen Swalahi</li>
+          <li data-i18n="faculty4">Haris Kayakkodi</li>
+          <li data-i18n="faculty5">Abdurahman Chungathara</li>
+          <li data-i18n="faculty6">Sameer Munderi</li>
+          <li data-i18n="faculty7">Shahbas K Abbas</li>
+          <li data-i18n="faculty8">Dr. Raseela</li>
+          <li data-i18n="faculty9">Amathunnoor</li>
+        </ul>
       </section>
     </section>
     <dialog class="registration-dialog" id="registration-dialog" aria-labelledby="register-title">

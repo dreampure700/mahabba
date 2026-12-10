@@ -197,6 +197,22 @@ button, input, select { font: inherit; }
 .event-zone { color: #988790; font-size: 12px; }
 .event-venue { color: #8a747f; font-size: 11px; }
 .event-fee { margin-top: 2px; color: var(--berry); font-size: 12px; font-weight: 600; }
+.venue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; text-align: left; }
+.venue-card { display: grid; gap: 2px; padding: 9px 10px; border-radius: 10px; border: 1px solid #eadbdd; background: #fff9f8; font-size: 11px; line-height: 1.45; }
+.venue-card strong { font-size: 11px; font-weight: 700; }
+.venue-card.gents { border-color: #cfe0f5; background: #f5f9ff; }
+.venue-card.gents strong { color: #1d4ed8; }
+.venue-card.ladies { border-color: #f3cddc; background: #fff4f8; }
+.venue-card.ladies strong { color: #be185d; }
+.faculty-section { width: min(100%, 560px); margin: 16px auto 4px; padding: 14px 16px; border: 1px solid #efdce0; border-radius: 18px; background: #fffcfba8; }
+.faculty-kicker { margin: 0 0 10px; color: var(--berry); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.faculty-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.faculty-grid li { padding: 7px 9px; border: 1px solid #eedbe0; border-radius: 10px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.35; display: flex; align-items: center; justify-content: center; text-align: center; }
+@media (max-width: 520px) {
+  .venue-grid { grid-template-columns: 1fr; }
+  .faculty-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .faculty-grid li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 .button {
   width: min(100%, 340px);
   min-height: 50px;
