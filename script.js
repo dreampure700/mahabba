@@ -16,7 +16,6 @@ const whatsappConfirmLink = document.querySelector('#whatsapp-confirm');
 const successVenue = document.querySelector('#success-venue');
 const successVenueLabel = document.querySelector('#success-venue-label');
 const successVenueText = document.querySelector('#success-venue-text');
-const successVenueMap = document.querySelector('#success-venue-map');
 let lastSubmissionId = '';
 let lastRegistrantName = '';
 let lastRegistrantPhone = '';
@@ -158,7 +157,7 @@ function setupPaymentActions() {
     successVenue.className = `success-venue ${isFemale ? 'ladies' : 'gents'}`;
     successVenueLabel.textContent = t(isFemale ? 'ladiesVenueLabel' : 'gentsVenueLabel');
     successVenueText.textContent = t(isFemale ? 'ladiesVenueText' : 'gentsVenueText');
-    successVenueMap.href = isFemale
+    successVenue.href = isFemale
       ? 'https://www.google.com/maps/dir/?api=1&destination=Ambilikala+Arcade,+Kottappuram+Bridge,+M.+G.+Road,+Thrissur'
       : 'https://www.google.com/maps/dir/?api=1&destination=JMA+Conference+Hall,+Near+Salafi+Masjid,+Poothole,+Thrissur';
     successVenue.hidden = false;
