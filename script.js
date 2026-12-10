@@ -36,7 +36,7 @@ registrationDialog.addEventListener('close', () => {
   openRegistrationButton.focus();
 });
 const eventStartsAt = new Date('2026-12-27T09:00:00+05:30');
-const eventEndsAt = new Date('2026-12-27T16:00:00+05:30');
+const eventEndsAt = new Date('2026-12-27T16:30:00+05:30');
 const formatNumber = value => new Intl.NumberFormat(window.MahabbaLanguage?.code === 'ml' ? 'ml-IN' : 'en-IN', { minimumIntegerDigits: 2, useGrouping: false }).format(value);
 const countdown = {
   days: document.querySelector('#days'),
