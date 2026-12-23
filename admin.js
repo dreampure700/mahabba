@@ -35,6 +35,12 @@ const campaignPageSize = document.querySelector('#campaign-page-size');
 const campaignCountryCode = document.querySelector('#campaign-country-code');
 const campaignPagination = document.querySelector('#campaign-pagination');
 const campaignGroups = document.querySelector('#campaign-groups');
+const adminCampaignSwitcher = document.querySelector('#admin-campaign-switcher');
+const switcherBtns = [...document.querySelectorAll('#admin-campaign-switcher .switcher-btn')];
+let allWomenCampaign = [];
+let adminCampaignDataset = 'org';
+let womenCampaignTemplate = '';
+let orgCampaignTemplate = '';
 let campaignPage = 1;
 if (campaignCountryCode) {
   const savedCode = localStorage.getItem('mahabba-campaign-country-code');
@@ -157,15 +163,17 @@ function applyScopeUi(scope) {
     : { role: 'admin', zone: '', unit: '' };
   const isAdmin = currentScope.role === 'admin';
   const isWomen = currentScope.role === 'women';
+  const showingWomen = isWomen || (isAdmin && adminCampaignDataset === 'women');
   bottomNav.hidden = !isAdmin;
   document.body.classList.toggle('has-bottom-nav', isAdmin);
+  if (adminCampaignSwitcher) adminCampaignSwitcher.hidden = !isAdmin;
   if (campaignHeaderActions) campaignHeaderActions.hidden = !(isAdmin || isWomen);
   if (campaignTemplateBox) campaignTemplateBox.hidden = !(isAdmin || isWomen);
   if (campaignZoneFilter) campaignZoneFilter.hidden = currentScope.role === 'zone' || currentScope.role === 'unit';
   if (campaignUnitFilter) campaignUnitFilter.hidden = currentScope.role === 'unit';
-  if (campaignSearch) campaignSearch.placeholder = isWomen ? 'WM001, പേര്, ഫോൺ, യൂണിറ്റ്…' : 'CP001, പേര്, ഫോൺ, യൂണിറ്റ്…';
-  if (campaignIdFrom) campaignIdFrom.placeholder = isWomen ? 'WM മുതൽ (WM001)' : 'CP മുതൽ (CP001)';
-  if (campaignIdTo) campaignIdTo.placeholder = isWomen ? 'WM വരെ (WM100)' : 'CP വരെ (CP100)';
+  if (campaignSearch) campaignSearch.placeholder = showingWomen ? 'WM001, പേര്, ഫോൺ, യൂണിറ്റ്…' : 'CP001, പേര്, ഫോൺ, യൂണിറ്റ്…';
+  if (campaignIdFrom) campaignIdFrom.placeholder = showingWomen ? 'WM മുതൽ (WM001)' : 'CP മുതൽ (CP001)';
+  if (campaignIdTo) campaignIdTo.placeholder = showingWomen ? 'WM വരെ (WM100)' : 'CP വരെ (CP100)';
   if (campaignScopePill) {
     if (isWomen) {
       campaignScopePill.textContent = 'Women Campaign (WM001…)';
@@ -186,21 +194,44 @@ function applyScopeUi(scope) {
   setActiveTab(isAdmin ? activeTab : 'campaign');
 }
 
+function getActiveCampaignList() {
+  if (currentScope.role === 'admin' && adminCampaignDataset === 'women') return allWomenCampaign;
+  return allCampaign;
+}
+
+function getActiveDatasetKey() {
+  return (currentScope.role === 'women' || (currentScope.role === 'admin' && adminCampaignDataset === 'women')) ? 'women' : 'org';
+}
+
 function renderStats(stats) {
   applyScopeUi(stats.scope);
   allCampaign = Array.isArray(stats.campaign) ? stats.campaign : [];
+  if (currentScope.role === 'admin') {
+    allWomenCampaign = Array.isArray(stats.womenCampaign) ? stats.womenCampaign : [];
+    orgCampaignTemplate = stats.campaignTemplate || DEFAULT_CAMPAIGN_TEMPLATE;
+    womenCampaignTemplate = stats.womenCampaignTemplate || stats.campaignTemplate || DEFAULT_CAMPAIGN_TEMPLATE;
+  } else {
+    orgCampaignTemplate = stats.campaignTemplate || DEFAULT_CAMPAIGN_TEMPLATE;
+    womenCampaignTemplate = stats.campaignTemplate || DEFAULT_CAMPAIGN_TEMPLATE;
+  }
   if (campaignTemplateInput && !campaignTemplateInput.dataset.dirty) {
-    campaignTemplateInput.value = stats.campaignTemplate || DEFAULT_CAMPAIGN_TEMPLATE;
+    campaignTemplateInput.value = getActiveDatasetKey() === 'women' ? womenCampaignTemplate : orgCampaignTemplate;
   }
   if (currentScope.role === 'admin') {
     const total = stats.total || 0;
     const male = stats.sex?.male || 0;
     const female = stats.sex?.female || 0;
+    const orgWa = allCampaign.filter(c => c.whatsappSent).length;
+    const orgCall = allCampaign.filter(c => c.callMade).length;
+    const wmWa = allWomenCampaign.filter(c => c.whatsappSent).length;
+    const wmCall = allWomenCampaign.filter(c => c.callMade).length;
     document.querySelector('#stats-grid').innerHTML = [
       card('ആകെ രജിസ്ട്രേഷൻ', total, 'എല്ലാ ദിവസങ്ങളും', true),
       card('ഇന്ന്', stats.today || 0, 'ഇന്നത്തെ തീയതി'),
       card('Paid', stats.paidCount || 0, `₹${number.format((stats.paidCount || 0) * 1200)} · പണമടച്ചവർ`),
       card('Not Paid', stats.pendingCount || 0, 'പണമടയ്ക്കാനുള്ളവർ'),
+      card('Org Campaign (WA)', orgWa, `${allCampaign.length} ൽ ${orgWa} · Call: ${orgCall}`),
+      card('Women Campaign (WA)', wmWa, `${allWomenCampaign.length} ൽ ${wmWa} · Call: ${wmCall}`),
       card('പുരുഷൻ', male, `${total ? number.format(Math.round(male * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
       card('സ്ത്രീ', female, `${total ? number.format(Math.round(female * 100 / total)) : '0'}% ആകെ എണ്ണത്തിൽ`),
       card('ഈ മാസം', stats.thisMonth || 0, 'രജിസ്ട്രേഷൻ തീയതി പ്രകാരം'),
@@ -456,19 +487,20 @@ function buildCampaignMessage(name) {
 
 function syncCampaignFilters() {
   if (!campaignZoneFilter || !campaignUnitFilter) return;
+  const activeList = getActiveCampaignList();
   const prevZone = campaignZoneFilter.value;
   const prevUnit = campaignUnitFilter.value;
-  const zones = [...new Set(allCampaign.map(c => c.zone || 'Other'))].sort((a, b) => a.localeCompare(b));
+  const zones = [...new Set(activeList.map(c => c.zone || 'Other'))].sort((a, b) => a.localeCompare(b));
   campaignZoneFilter.innerHTML = `<option value="">എല്ലാ സോണുകളും (${zones.length})</option>` +
     zones.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join('');
   campaignZoneFilter.value = zones.includes(prevZone) ? prevZone : '';
 
   const activeZone = campaignZoneFilter.value;
-  const units = [...new Set(allCampaign.filter(c => !activeZone || c.zone === activeZone).map(c => c.unit || 'General'))].sort((a, b) => a.localeCompare(b));
+  const units = [...new Set(activeList.filter(c => !activeZone || c.zone === activeZone).map(c => c.unit || 'General'))].sort((a, b) => a.localeCompare(b));
   campaignUnitFilter.innerHTML = `<option value="">എല്ലാ യൂണിറ്റുകളും (${units.length})</option>` +
     units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
   campaignUnitFilter.value = units.includes(prevUnit) ? prevUnit : '';
-  if (clearCampaignBtn) clearCampaignBtn.hidden = allCampaign.length === 0;
+  if (clearCampaignBtn) clearCampaignBtn.hidden = activeList.length === 0;
 }
 
 function parseCpNumber(value) {
@@ -498,12 +530,14 @@ function formatPhoneWithCode(phone) {
 
 function renderCampaign() {
   if (!campaignGroups || !campaignSummary) return;
-  const total = allCampaign.length;
-  const waSentCount = allCampaign.filter(c => c.whatsappSent).length;
-  const callMadeCount = allCampaign.filter(c => c.callMade).length;
-  const zoneCount = new Set(allCampaign.map(c => c.zone)).size;
+  const activeList = getActiveCampaignList();
+  const isWomenView = getActiveDatasetKey() === 'women';
+  const total = activeList.length;
+  const waSentCount = activeList.filter(c => c.whatsappSent).length;
+  const callMadeCount = activeList.filter(c => c.callMade).length;
+  const zoneCount = new Set(activeList.map(c => c.zone)).size;
   campaignSummary.innerHTML = [
-    card('ആകെ കോൺടാക്റ്റുകൾ', total, `${zoneCount} സോണുകൾ`),
+    card(isWomenView ? 'ആകെ (Women)' : 'ആകെ കോൺടാക്റ്റുകൾ', total, `${zoneCount} സോണുകൾ`),
     card('WhatsApp അയച്ചത്', waSentCount, `${total ? Math.round(waSentCount * 100 / total) : 0}%`),
     card('Call ചെയ്തത്', callMadeCount, `${total ? Math.round(callMadeCount * 100 / total) : 0}%`),
   ].join('');
@@ -515,8 +549,8 @@ function renderCampaign() {
   const fromNum = parseCpNumber(campaignIdFrom?.value);
   const toNum = parseCpNumber(campaignIdTo?.value);
 
-  const filtered = allCampaign.filter((c, idx) => {
-    const idPrefix = currentScope.role === 'women' ? 'WM' : 'CP';
+  const filtered = activeList.filter((c, idx) => {
+    const idPrefix = isWomenView ? 'WM' : 'CP';
     const cpNum = Number(c.cpNum) || (idx + 1);
     const cpId = c.cpId || `${idPrefix}${String(cpNum).padStart(3, '0')}`;
     if (fromNum > 0 && cpNum < fromNum) return false;
@@ -574,7 +608,7 @@ function renderCampaign() {
           m.callMade ? `<button type="button" class="status-reset-pill call" title="അൺമാർക്ക് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക" data-campaign-field="callMade" data-value="No" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">✓ Call ✕</button>` : '',
         ].filter(Boolean).join('');
         const desigLine = m.designation ? `<p class="campaign-designation">${escapeHtml(m.designation)}</p>` : '';
-        const idPrefix = currentScope.role === 'women' ? 'WM' : 'CP';
+        const idPrefix = isWomenView ? 'WM' : 'CP';
         const cpLabel = m.cpId || `${idPrefix}${String(m.cpNum || m.rowNumber - 1).padStart(3, '0')}`;
         return `<article class="delegate-card campaign-card${m.whatsappSent && m.callMade ? ' is-done' : ''}">
           <div class="delegate-card-top">
@@ -645,7 +679,7 @@ function parseCsvText(text) {
   const unitIdx = findCol(['unit', 'branch', 'place', 'യൂണിറ്റ്']);
   const wingIdx = findCol(['wing']);
   const desigIdx = findCol(['completedesignation', 'designation']);
-  const onlyWomen = currentScope.role === 'women';
+  const onlyWomen = getActiveDatasetKey() === 'women';
   return rows.slice(1).filter(cols => {
     if (!onlyWomen || wingIdx < 0) return true;
     return String(cols[wingIdx] || '').trim().toLowerCase() === 'women';
@@ -674,7 +708,7 @@ saveCampaignTemplateBtn?.addEventListener('click', async () => {
   saveCampaignTemplateBtn.disabled = true;
   campaignStatusText.textContent = 'സേവ് ചെയ്യുന്നു…';
   try {
-    const result = await postAppsScript('saveCampaignTemplate', { sessionToken: token, template });
+    const result = await postAppsScript('saveCampaignTemplate', { sessionToken: token, template, dataset: getActiveDatasetKey() });
     if (!result?.ok) throw new Error(result?.error || 'സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
     delete campaignTemplateInput.dataset.dirty;
     campaignStatusText.textContent = 'ടെംപ്ലേറ്റ് സേവ് ചെയ്തു!';
@@ -696,12 +730,13 @@ campaignCsvInput?.addEventListener('change', async () => {
     const text = await file.text();
     const parsed = parseCsvText(text);
     if (!parsed.length) throw new Error('CSV-ൽ ശരിയായ വിവരങ്ങളില്ല.');
-    const replaceExisting = allCampaign.length > 0 && window.confirm(`നിലവിൽ ${allCampaign.length} കോൺടാക്റ്റുകൾ ഉണ്ട്. പുതിയ CSV കൊണ്ട് പഴയവ മാറ്റണോ? (Cancel അമർത്തിയാൽ കൂടെ ചേർക്കും)`);
+    const replaceExisting = getActiveCampaignList().length > 0 && window.confirm(`നിലവിൽ ${getActiveCampaignList().length} കോൺടാക്റ്റുകൾ ഉണ്ട്. പുതിയ CSV കൊണ്ട് പഴയവ മാറ്റണോ? (Cancel അമർത്തിയാൽ കൂടെ ചേർക്കും)`);
     campaignStatusText.textContent = `${parsed.length} കോൺടാക്റ്റുകൾ അപ്‌ലോഡ് ചെയ്യുന്നു…`;
     const result = await postAppsScript('importCampaign', {
       sessionToken: token,
       rowsJson: JSON.stringify(parsed),
       replaceExisting: replaceExisting ? 'true' : 'false',
+      dataset: getActiveDatasetKey(),
     });
     if (!result?.ok) throw new Error(result?.error || 'അപ്‌ലോഡ് പരാജയപ്പെട്ടു.');
     if (result.stats) renderStats(result.stats);
@@ -716,7 +751,7 @@ clearCampaignBtn?.addEventListener('click', async () => {
   if (!token || !window.confirm('ക്യാമ്പെയ്നിലെ എല്ലാ കോൺടാക്റ്റുകളും നീക്കം ചെയ്യണോ?')) return;
   clearCampaignBtn.disabled = true;
   try {
-    const result = await postAppsScript('clearCampaign', { sessionToken: token });
+    const result = await postAppsScript('clearCampaign', { sessionToken: token, dataset: getActiveDatasetKey() });
     if (!result?.ok) throw new Error(result?.error || 'നീക്കം ചെയ്യാൻ കഴിഞ്ഞില്ല.');
     if (result.stats) renderStats(result.stats);
     campaignStatusText.textContent = 'ക്യാമ്പെയ്ൻ ഡാറ്റ ക്ലിയർ ചെയ്തു.';
@@ -775,6 +810,20 @@ campaignCountryCode?.addEventListener('change', () => {
   localStorage.setItem('mahabba-campaign-country-code', campaignCountryCode.value);
   renderCampaign();
 });
+switcherBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    adminCampaignDataset = btn.dataset.dataset === 'women' ? 'women' : 'org';
+    switcherBtns.forEach(b => b.classList.toggle('active', b === btn));
+    campaignPage = 1;
+    if (campaignTemplateInput) {
+      delete campaignTemplateInput.dataset.dirty;
+      campaignTemplateInput.value = adminCampaignDataset === 'women' ? womenCampaignTemplate : orgCampaignTemplate;
+    }
+    applyScopeUi(currentScope);
+    syncCampaignFilters();
+    renderCampaign();
+  });
+});
 
 campaignGroups?.addEventListener('click', async event => {
   const autoLink = event.target.closest('a[data-auto-field]');
@@ -783,7 +832,7 @@ campaignGroups?.addEventListener('click', async event => {
     const contactId = autoLink.dataset.id;
     const rowNumber = autoLink.dataset.row;
     const field = autoLink.dataset.autoField;
-    const contact = allCampaign.find(c => c.contactId === contactId);
+    const contact = getActiveCampaignList().find(c => c.contactId === contactId);
     if (!token || !contactId || !field || (contact && contact[field])) return;
     if (contact) contact[field] = true;
     autoLink.classList.remove('call-action', 'whatsapp-action');
@@ -792,7 +841,7 @@ campaignGroups?.addEventListener('click', async event => {
     if (labelSpan) {
       labelSpan.textContent = field === 'callMade' ? `✓ Called · ${contact?.phone || ''}` : '✓ WhatsApp Sent';
     }
-    postAppsScript('updateCampaignStatus', { sessionToken: token, contactId, rowNumber, field, value: 'Yes' })
+    postAppsScript('updateCampaignStatus', { sessionToken: token, contactId, rowNumber, field, value: 'Yes', dataset: getActiveDatasetKey() })
       .then(result => {
         if (result?.ok && result.stats) renderStats(result.stats);
       })
@@ -810,7 +859,7 @@ campaignGroups?.addEventListener('click', async event => {
   const value = button.dataset.value;
   button.disabled = true;
   try {
-    const result = await postAppsScript('updateCampaignStatus', { sessionToken: token, contactId, rowNumber, field, value });
+    const result = await postAppsScript('updateCampaignStatus', { sessionToken: token, contactId, rowNumber, field, value, dataset: getActiveDatasetKey() });
     if (!result?.ok) {
       if (result?.code === 'UNAUTHORIZED') { sessionStorage.removeItem(SESSION_KEY); showLogin('സെഷൻ അവസാനിച്ചു. വീണ്ടും ലോഗിൻ ചെയ്യുക.'); return; }
       throw new Error(result?.error || 'അപ്‌ഡേറ്റ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');

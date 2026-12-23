@@ -161,6 +161,8 @@ function getStatsForScope_(scope) {
   const full = getStats_();
   full.scope = { role: 'admin', zone: '', unit: '' };
   full.scopedUsers = listScopedUsers_();
+  full.womenCampaign = readCampaignItems_(womenCampaignSheet_(), 'WM');
+  full.womenCampaignTemplate = PropertiesService.getScriptProperties().getProperty('MAHABBA_WOMEN_CAMPAIGN_TEMPLATE') || '';
   return full;
 }
 
@@ -364,10 +366,11 @@ function importCampaign_(form, requestId) {
   if (!rowsToAppend.length) {
     return adminResponse_({ action: 'importCampaign', ok: false, requestId: requestId, error: 'ശരിയായ പേര്/ഫോൺ നമ്പർ കണ്ടെത്താനായില്ല.' });
   }
+  const useWomen = auth.scope.role === 'women' || (auth.scope.role === 'admin' && form.dataset === 'women');
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const sheet = auth.scope.role === 'women' ? womenCampaignSheet_() : campaignSheet_();
+    const sheet = useWomen ? womenCampaignSheet_() : campaignSheet_();
     if (replaceExisting && sheet.getLastRow() > 1) {
       sheet.getRange(2, 1, sheet.getLastRow() - 1, CAMPAIGN_HEADERS.length).clearContent();
     }
@@ -392,10 +395,11 @@ function updateCampaignStatus_(form, requestId) {
   if (!contactId || !colIndex) {
     return adminResponse_({ action: 'updateCampaignStatus', ok: false, requestId: requestId, error: 'അസാധുവായ അഭ്യർത്ഥന.' });
   }
+  const useWomen = auth.scope.role === 'women' || (auth.scope.role === 'admin' && form.dataset === 'women');
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const sheet = auth.scope.role === 'women' ? womenCampaignSheet_() : campaignSheet_();
+    const sheet = useWomen ? womenCampaignSheet_() : campaignSheet_();
     const lastRow = sheet.getLastRow();
     let rowIndex = 0;
     if (preferredRow >= 2 && preferredRow <= lastRow && String(sheet.getRange(preferredRow, 1).getValue()).trim() === contactId) {
@@ -433,8 +437,9 @@ function saveCampaignTemplate_(form, requestId) {
   if (auth.scope.role !== 'admin' && auth.scope.role !== 'women') {
     return adminResponse_({ action: 'saveCampaignTemplate', ok: false, code: 'UNAUTHORIZED', requestId: requestId, error: 'ഈ അനുമതിയില്ല.' });
   }
+  const useWomen = auth.scope.role === 'women' || (auth.scope.role === 'admin' && form.dataset === 'women');
   const template = String(form.template || '').trim().slice(0, 1500);
-  const propKey = auth.scope.role === 'women' ? 'MAHABBA_WOMEN_CAMPAIGN_TEMPLATE' : 'MAHABBA_CAMPAIGN_TEMPLATE';
+  const propKey = useWomen ? 'MAHABBA_WOMEN_CAMPAIGN_TEMPLATE' : 'MAHABBA_CAMPAIGN_TEMPLATE';
   PropertiesService.getScriptProperties().setProperty(propKey, template);
   return adminResponse_({ action: 'saveCampaignTemplate', ok: true, requestId: requestId, campaignTemplate: template });
 }
@@ -445,10 +450,11 @@ function clearCampaign_(form, requestId) {
   if (auth.scope.role !== 'admin' && auth.scope.role !== 'women') {
     return adminResponse_({ action: 'clearCampaign', ok: false, code: 'UNAUTHORIZED', requestId: requestId, error: 'ഈ അനുമതിയില്ല.' });
   }
+  const useWomen = auth.scope.role === 'women' || (auth.scope.role === 'admin' && form.dataset === 'women');
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const sheet = auth.scope.role === 'women' ? womenCampaignSheet_() : campaignSheet_();
+    const sheet = useWomen ? womenCampaignSheet_() : campaignSheet_();
     if (sheet.getLastRow() > 1) {
       sheet.deleteRows(2, sheet.getLastRow() - 1);
     }
