@@ -152,18 +152,25 @@ function card(label, value, detail = '', featured = false) {
 }
 
 function applyScopeUi(scope) {
-  currentScope = scope && (scope.role === 'campaign' || scope.role === 'zone' || scope.role === 'unit')
+  currentScope = scope && (scope.role === 'women' || scope.role === 'campaign' || scope.role === 'zone' || scope.role === 'unit')
     ? { role: scope.role, zone: scope.zone || '', unit: scope.unit || '' }
     : { role: 'admin', zone: '', unit: '' };
   const isAdmin = currentScope.role === 'admin';
+  const isWomen = currentScope.role === 'women';
   bottomNav.hidden = !isAdmin;
   document.body.classList.toggle('has-bottom-nav', isAdmin);
-  if (campaignHeaderActions) campaignHeaderActions.hidden = !isAdmin;
-  if (campaignTemplateBox) campaignTemplateBox.hidden = !isAdmin;
+  if (campaignHeaderActions) campaignHeaderActions.hidden = !(isAdmin || isWomen);
+  if (campaignTemplateBox) campaignTemplateBox.hidden = !(isAdmin || isWomen);
   if (campaignZoneFilter) campaignZoneFilter.hidden = currentScope.role === 'zone' || currentScope.role === 'unit';
   if (campaignUnitFilter) campaignUnitFilter.hidden = currentScope.role === 'unit';
+  if (campaignSearch) campaignSearch.placeholder = isWomen ? 'WM001, പേര്, ഫോൺ, യൂണിറ്റ്…' : 'CP001, പേര്, ഫോൺ, യൂണിറ്റ്…';
+  if (campaignIdFrom) campaignIdFrom.placeholder = isWomen ? 'WM മുതൽ (WM001)' : 'CP മുതൽ (CP001)';
+  if (campaignIdTo) campaignIdTo.placeholder = isWomen ? 'WM വരെ (WM100)' : 'CP വരെ (CP100)';
   if (campaignScopePill) {
-    if (currentScope.role === 'campaign') {
+    if (isWomen) {
+      campaignScopePill.textContent = 'Women Campaign (WM001…)';
+      campaignScopePill.hidden = false;
+    } else if (currentScope.role === 'campaign') {
       campaignScopePill.textContent = 'Campaign Only · All Contacts';
       campaignScopePill.hidden = false;
     } else if (currentScope.role === 'zone') {
@@ -509,8 +516,9 @@ function renderCampaign() {
   const toNum = parseCpNumber(campaignIdTo?.value);
 
   const filtered = allCampaign.filter((c, idx) => {
+    const idPrefix = currentScope.role === 'women' ? 'WM' : 'CP';
     const cpNum = Number(c.cpNum) || (idx + 1);
-    const cpId = c.cpId || `CP${String(cpNum).padStart(3, '0')}`;
+    const cpId = c.cpId || `${idPrefix}${String(cpNum).padStart(3, '0')}`;
     if (fromNum > 0 && cpNum < fromNum) return false;
     if (toNum > 0 && cpNum > toNum) return false;
     if (zoneVal && c.zone !== zoneVal) return false;
@@ -566,7 +574,8 @@ function renderCampaign() {
           m.callMade ? `<button type="button" class="status-reset-pill call" title="അൺമാർക്ക് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക" data-campaign-field="callMade" data-value="No" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">✓ Call ✕</button>` : '',
         ].filter(Boolean).join('');
         const desigLine = m.designation ? `<p class="campaign-designation">${escapeHtml(m.designation)}</p>` : '';
-        const cpLabel = m.cpId || `CP${String(m.cpNum || m.rowNumber - 1).padStart(3, '0')}`;
+        const idPrefix = currentScope.role === 'women' ? 'WM' : 'CP';
+        const cpLabel = m.cpId || `${idPrefix}${String(m.cpNum || m.rowNumber - 1).padStart(3, '0')}`;
         return `<article class="delegate-card campaign-card${m.whatsappSent && m.callMade ? ' is-done' : ''}">
           <div class="delegate-card-top">
             <div class="delegate-identity">
@@ -634,8 +643,13 @@ function parseCsvText(text) {
   const waIdx = findCol(['whatsapp', 'whatsappnumber', 'wa']);
   const zoneIdx = findCol(['zone', 'mandalam', 'area', 'സോൺ', 'മേഖല']);
   const unitIdx = findCol(['unit', 'branch', 'place', 'യൂണിറ്റ്']);
+  const wingIdx = findCol(['wing']);
   const desigIdx = findCol(['completedesignation', 'designation']);
-  return rows.slice(1).map(cols => {
+  const onlyWomen = currentScope.role === 'women';
+  return rows.slice(1).filter(cols => {
+    if (!onlyWomen || wingIdx < 0) return true;
+    return String(cols[wingIdx] || '').trim().toLowerCase() === 'women';
+  }).map(cols => {
     const name = nameIdx >= 0 ? cols[nameIdx] || '' : cols[0] || '';
     const phone = phoneIdx >= 0 ? cols[phoneIdx] || '' : cols[1] || '';
     const whatsapp = waIdx >= 0 ? cols[waIdx] || '' : phone;
@@ -822,7 +836,7 @@ function syncScopedUserSelects() {
   scopedUnitSelect.innerHTML = '<option value="">യൂണിറ്റ് തിരഞ്ഞെടുക്കുക</option>' +
     units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
   scopedUnitSelect.value = units.includes(prevUnit) ? prevUnit : '';
-  const isCampaignRole = scopedRoleSelect?.value === 'campaign';
+  const isCampaignRole = scopedRoleSelect?.value === 'campaign' || scopedRoleSelect?.value === 'women';
   const isUnitRole = scopedRoleSelect?.value === 'unit';
   scopedZoneSelect.hidden = isCampaignRole;
   scopedZoneSelect.required = !isCampaignRole;
@@ -837,7 +851,7 @@ function renderScopedUsers() {
     return;
   }
   scopedUsersList.innerHTML = allScopedUsers.map(u => {
-    const scopeLabel = u.role === 'campaign' ? 'Campaign Only · All Contacts' : u.role === 'zone' ? `Zone · ${u.zone}` : `${u.zone} · ${u.unit}`;
+    const scopeLabel = u.role === 'women' ? 'Women Campaign Only (WM001…)' : u.role === 'campaign' ? 'Campaign Only · All Contacts' : u.role === 'zone' ? `Zone · ${u.zone}` : `${u.zone} · ${u.unit}`;
     return `<div class="scoped-user-row">
       <div><strong>${escapeHtml(u.username)}</strong><span>${escapeHtml(scopeLabel)}</span></div>
       <button type="button" class="delegate-action purge-action" data-remove-user="${escapeHtml(u.username)}">✕ നീക്കം</button>

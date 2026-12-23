@@ -3,6 +3,7 @@ const TIME_ZONE = 'Asia/Kolkata';
 const DATA_TAB = 'Mahabba Data';
 const TRASH_TAB = 'Trash';
 const CAMPAIGN_TAB = 'Campaign';
+const WOMEN_CAMPAIGN_TAB = 'Women Campaign';
 const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR'];
 const TRASH_HEADERS = ['Deleted At'].concat(HEADERS);
 const CAMPAIGN_HEADERS = ['Contact ID', 'Name', 'Phone', 'WhatsApp', 'Zone', 'Unit', 'WhatsApp Sent', 'Call Made', 'Updated At', 'Designation'];
@@ -112,7 +113,7 @@ function isAdminEnabled_(username) {
 
 function getUserScope_(username) {
   const user = readAdminUsers_()[username] || {};
-  const role = user.role === 'zone' || user.role === 'unit' || user.role === 'campaign' ? user.role : 'admin';
+  const role = (user.role === 'zone' || user.role === 'unit' || user.role === 'campaign' || user.role === 'women') ? user.role : 'admin';
   return {
     role: role,
     zone: role === 'zone' || role === 'unit' ? String(user.zone || '') : '',
@@ -124,7 +125,7 @@ function listScopedUsers_() {
   const users = readAdminUsers_();
   return Object.keys(users).filter(name => {
     const u = users[name];
-    return u && u.active !== false && (u.role === 'campaign' || u.role === 'zone' || u.role === 'unit');
+    return u && u.active !== false && (u.role === 'women' || u.role === 'campaign' || u.role === 'zone' || u.role === 'unit');
   }).map(name => ({
     username: name,
     role: users[name].role,
@@ -134,8 +135,17 @@ function listScopedUsers_() {
 }
 
 function getStatsForScope_(scope) {
+  if (scope && scope.role === 'women') {
+    const props = PropertiesService.getScriptProperties();
+    return {
+      scope: scope,
+      campaign: readCampaignItems_(womenCampaignSheet_(), 'WM'),
+      campaignTemplate: props.getProperty('MAHABBA_WOMEN_CAMPAIGN_TEMPLATE') || props.getProperty('MAHABBA_CAMPAIGN_TEMPLATE') || '',
+      updatedAt: Utilities.formatDate(new Date(), TIME_ZONE, 'dd MMM yyyy, hh:mm a')
+    };
+  }
   if (scope && (scope.role === 'campaign' || scope.role === 'zone' || scope.role === 'unit')) {
-    const all = readCampaignItems_();
+    const all = readCampaignItems_(campaignSheet_(), 'CP');
     const filtered = scope.role === 'campaign' ? all : all.filter(item => {
       if (item.zone !== scope.zone) return false;
       if (scope.role === 'unit' && item.unit !== scope.unit) return false;
@@ -290,8 +300,9 @@ function getStats_() {
   };
 }
 
-function readCampaignItems_() {
-  const sheet = campaignSheet_();
+function readCampaignItems_(targetSheet, idPrefix) {
+  const sheet = targetSheet || campaignSheet_();
+  const prefix = idPrefix || 'CP';
   const lastRow = sheet.getLastRow();
   const rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, CAMPAIGN_HEADERS.length).getValues() : [];
   const items = [];
@@ -301,7 +312,7 @@ function readCampaignItems_() {
     const phone = String(row[2] || '').replace(/^'/, '').trim();
     if (!contactId && !name && !phone) return;
     const cpNum = items.length + 1;
-    const cpId = 'CP' + String(cpNum).padStart(3, '0');
+    const cpId = prefix + String(cpNum).padStart(3, '0');
     items.push({
       rowNumber: index + 2,
       contactId: contactId || String(index + 2),
@@ -322,8 +333,11 @@ function readCampaignItems_() {
 }
 
 function importCampaign_(form, requestId) {
-  const auth = requireAdmin_(form, 'importCampaign', requestId);
+  const auth = requireAdmin_(form, 'importCampaign', requestId, true);
   if (auth.errorResponse) return auth.errorResponse;
+  if (auth.scope.role !== 'admin' && auth.scope.role !== 'women') {
+    return adminResponse_({ action: 'importCampaign', ok: false, code: 'UNAUTHORIZED', requestId: requestId, error: 'ഈ അനുമതിയില്ല.' });
+  }
   let parsed;
   try {
     parsed = JSON.parse(String(form.rowsJson || '[]'));
@@ -353,7 +367,7 @@ function importCampaign_(form, requestId) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const sheet = campaignSheet_();
+    const sheet = auth.scope.role === 'women' ? womenCampaignSheet_() : campaignSheet_();
     if (replaceExisting && sheet.getLastRow() > 1) {
       sheet.getRange(2, 1, sheet.getLastRow() - 1, CAMPAIGN_HEADERS.length).clearContent();
     }
@@ -381,7 +395,7 @@ function updateCampaignStatus_(form, requestId) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const sheet = campaignSheet_();
+    const sheet = auth.scope.role === 'women' ? womenCampaignSheet_() : campaignSheet_();
     const lastRow = sheet.getLastRow();
     let rowIndex = 0;
     if (preferredRow >= 2 && preferredRow <= lastRow && String(sheet.getRange(preferredRow, 1).getValue()).trim() === contactId) {
@@ -414,20 +428,27 @@ function updateCampaignStatus_(form, requestId) {
 }
 
 function saveCampaignTemplate_(form, requestId) {
-  const auth = requireAdmin_(form, 'saveCampaignTemplate', requestId);
+  const auth = requireAdmin_(form, 'saveCampaignTemplate', requestId, true);
   if (auth.errorResponse) return auth.errorResponse;
+  if (auth.scope.role !== 'admin' && auth.scope.role !== 'women') {
+    return adminResponse_({ action: 'saveCampaignTemplate', ok: false, code: 'UNAUTHORIZED', requestId: requestId, error: 'ഈ അനുമതിയില്ല.' });
+  }
   const template = String(form.template || '').trim().slice(0, 1500);
-  PropertiesService.getScriptProperties().setProperty('MAHABBA_CAMPAIGN_TEMPLATE', template);
+  const propKey = auth.scope.role === 'women' ? 'MAHABBA_WOMEN_CAMPAIGN_TEMPLATE' : 'MAHABBA_CAMPAIGN_TEMPLATE';
+  PropertiesService.getScriptProperties().setProperty(propKey, template);
   return adminResponse_({ action: 'saveCampaignTemplate', ok: true, requestId: requestId, campaignTemplate: template });
 }
 
 function clearCampaign_(form, requestId) {
-  const auth = requireAdmin_(form, 'clearCampaign', requestId);
+  const auth = requireAdmin_(form, 'clearCampaign', requestId, true);
   if (auth.errorResponse) return auth.errorResponse;
+  if (auth.scope.role !== 'admin' && auth.scope.role !== 'women') {
+    return adminResponse_({ action: 'clearCampaign', ok: false, code: 'UNAUTHORIZED', requestId: requestId, error: 'ഈ അനുമതിയില്ല.' });
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const sheet = campaignSheet_();
+    const sheet = auth.scope.role === 'women' ? womenCampaignSheet_() : campaignSheet_();
     if (sheet.getLastRow() > 1) {
       sheet.deleteRows(2, sheet.getLastRow() - 1);
     }
@@ -507,12 +528,12 @@ function requireAdmin_(form, action, requestId, allowScopedCampaign) {
 function saveScopedUser_(form, requestId) {
   const auth = requireAdmin_(form, 'saveScopedUser', requestId);
   if (auth.errorResponse) return auth.errorResponse;
-  const role = form.role === 'campaign' ? 'campaign' : form.role === 'zone' ? 'zone' : form.role === 'unit' ? 'unit' : '';
-  const zone = role === 'campaign' ? '' : clean_(form.zone, 80);
+  const role = form.role === 'women' ? 'women' : form.role === 'campaign' ? 'campaign' : form.role === 'zone' ? 'zone' : form.role === 'unit' ? 'unit' : '';
+  const zone = (role === 'campaign' || role === 'women') ? '' : clean_(form.zone, 80);
   const unit = role === 'unit' ? clean_(form.unit, 80) : '';
   const username = normalizeUsername_(form.username);
   const password = String(form.password || '');
-  if (!role || (role !== 'campaign' && !zone) || (role === 'unit' && !unit)) {
+  if (!role || (role !== 'campaign' && role !== 'women' && !zone) || (role === 'unit' && !unit)) {
     return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'സോൺ/യൂണിറ്റ് വിവരങ്ങൾ പൂർണ്ണമല്ല.' });
   }
   if (!/^[a-z0-9._@-]{3,64}$/.test(username)) {
@@ -523,7 +544,7 @@ function saveScopedUser_(form, requestId) {
   }
   const users = readAdminUsers_();
   const existing = users[username];
-  if (existing && existing.role !== 'campaign' && existing.role !== 'zone' && existing.role !== 'unit') {
+  if (existing && existing.role !== 'women' && existing.role !== 'campaign' && existing.role !== 'zone' && existing.role !== 'unit') {
     return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'പ്രധാന അഡ്മിൻ യൂസർനെയിം മാറ്റാൻ കഴിയില്ല.' });
   }
   const salt = Utilities.getUuid() + Utilities.getUuid();
@@ -629,7 +650,7 @@ function removeScopedUser_(form, requestId) {
   const username = normalizeUsername_(form.username);
   const users = readAdminUsers_();
   const target = users[username];
-  if (!target || (target.role !== 'campaign' && target.role !== 'zone' && target.role !== 'unit')) {
+  if (!target || (target.role !== 'women' && target.role !== 'campaign' && target.role !== 'zone' && target.role !== 'unit')) {
     return adminResponse_({ action: 'removeScopedUser', ok: false, requestId: requestId, error: 'ഈ ലോഗിൻ നീക്കം ചെയ്യാൻ കഴിയില്ല.' });
   }
   delete users[username];
@@ -802,6 +823,18 @@ function campaignSheet_() {
   if (!cache.get('mahabba-campaign-ready')) {
     if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, CAMPAIGN_HEADERS.length).setValues([CAMPAIGN_HEADERS]);
     cache.put('mahabba-campaign-ready', '1', 21600);
+  }
+  return sheet;
+}
+
+function womenCampaignSheet_() {
+  const spreadsheet = spreadsheet_();
+  let sheet = spreadsheet.getSheetByName(WOMEN_CAMPAIGN_TAB);
+  if (!sheet) sheet = spreadsheet.insertSheet(WOMEN_CAMPAIGN_TAB);
+  const cache = CacheService.getScriptCache();
+  if (!cache.get('mahabba-women-campaign-ready')) {
+    if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, CAMPAIGN_HEADERS.length).setValues([CAMPAIGN_HEADERS]);
+    cache.put('mahabba-women-campaign-ready', '1', 21600);
   }
   return sheet;
 }
