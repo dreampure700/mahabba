@@ -29,6 +29,8 @@ const campaignZoneFilter = document.querySelector('#campaign-zone-filter');
 const campaignUnitFilter = document.querySelector('#campaign-unit-filter');
 const campaignStatusFilter = document.querySelector('#campaign-status-filter');
 const campaignSearch = document.querySelector('#campaign-search');
+const campaignIdFrom = document.querySelector('#campaign-id-from');
+const campaignIdTo = document.querySelector('#campaign-id-to');
 const campaignGroups = document.querySelector('#campaign-groups');
 const campaignHeaderActions = document.querySelector('#campaign-header-actions');
 const campaignTemplateBox = document.querySelector('#campaign-template-box');
@@ -142,7 +144,7 @@ function card(label, value, detail = '', featured = false) {
 }
 
 function applyScopeUi(scope) {
-  currentScope = scope && (scope.role === 'zone' || scope.role === 'unit')
+  currentScope = scope && (scope.role === 'campaign' || scope.role === 'zone' || scope.role === 'unit')
     ? { role: scope.role, zone: scope.zone || '', unit: scope.unit || '' }
     : { role: 'admin', zone: '', unit: '' };
   const isAdmin = currentScope.role === 'admin';
@@ -150,10 +152,13 @@ function applyScopeUi(scope) {
   document.body.classList.toggle('has-bottom-nav', isAdmin);
   if (campaignHeaderActions) campaignHeaderActions.hidden = !isAdmin;
   if (campaignTemplateBox) campaignTemplateBox.hidden = !isAdmin;
-  if (campaignZoneFilter) campaignZoneFilter.hidden = !isAdmin;
+  if (campaignZoneFilter) campaignZoneFilter.hidden = currentScope.role === 'zone' || currentScope.role === 'unit';
   if (campaignUnitFilter) campaignUnitFilter.hidden = currentScope.role === 'unit';
   if (campaignScopePill) {
-    if (currentScope.role === 'zone') {
+    if (currentScope.role === 'campaign') {
+      campaignScopePill.textContent = 'Campaign Only · All Contacts';
+      campaignScopePill.hidden = false;
+    } else if (currentScope.role === 'zone') {
       campaignScopePill.textContent = `Zone: ${currentScope.zone}`;
       campaignScopePill.hidden = false;
     } else if (currentScope.role === 'unit') {
@@ -467,15 +472,21 @@ function renderCampaign() {
   const unitVal = campaignUnitFilter?.value || '';
   const statusVal = campaignStatusFilter?.value || '';
   const query = String(campaignSearch?.value || '').trim().toLowerCase();
+  const fromNum = Number(campaignIdFrom?.value || 0);
+  const toNum = Number(campaignIdTo?.value || 0);
 
-  const filtered = allCampaign.filter(c => {
+  const filtered = allCampaign.filter((c, idx) => {
+    const cpNum = Number(c.cpNum) || (idx + 1);
+    const cpId = c.cpId || `CP${String(cpNum).padStart(3, '0')}`;
+    if (fromNum > 0 && cpNum < fromNum) return false;
+    if (toNum > 0 && cpNum > toNum) return false;
     if (zoneVal && c.zone !== zoneVal) return false;
     if (unitVal && c.unit !== unitVal) return false;
     if (statusVal === 'waPending' && c.whatsappSent) return false;
     if (statusVal === 'waSent' && !c.whatsappSent) return false;
     if (statusVal === 'callPending' && c.callMade) return false;
     if (statusVal === 'callMade' && !c.callMade) return false;
-    if (query && ![c.name, c.phone, c.whatsapp, c.zone, c.unit, c.designation].some(v => String(v || '').toLowerCase().includes(query))) return false;
+    if (query && ![cpId, c.name, c.phone, c.whatsapp, c.zone, c.unit, c.designation].some(v => String(v || '').toLowerCase().includes(query))) return false;
     return true;
   });
 
@@ -511,9 +522,13 @@ function renderCampaign() {
           m.callMade ? `<button type="button" class="status-reset-pill call" title="അൺമാർക്ക് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക" data-campaign-field="callMade" data-value="No" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">✓ Call ✕</button>` : '',
         ].filter(Boolean).join('');
         const desigLine = m.designation ? `<p class="campaign-designation">${escapeHtml(m.designation)}</p>` : '';
+        const cpLabel = m.cpId || `CP${String(m.cpNum || m.rowNumber - 1).padStart(3, '0')}`;
         return `<article class="delegate-card campaign-card${m.whatsappSent && m.callMade ? ' is-done' : ''}">
           <div class="delegate-card-top">
-            <strong class="delegate-name">${escapeHtml(m.name || 'Unnamed')}</strong>
+            <div class="delegate-identity">
+              <span class="campaign-id-pill">${escapeHtml(cpLabel)}</span>
+              <strong class="delegate-name">${escapeHtml(m.name || 'Unnamed')}</strong>
+            </div>
             <div class="delegate-badges">${statusPills}<span class="delegate-badge">${escapeHtml(m.unit)}</span></div>
           </div>
           ${desigLine}
@@ -658,6 +673,8 @@ campaignZoneFilter?.addEventListener('change', () => { syncCampaignFilters(); re
 campaignUnitFilter?.addEventListener('change', renderCampaign);
 campaignStatusFilter?.addEventListener('change', renderCampaign);
 campaignSearch?.addEventListener('input', renderCampaign);
+campaignIdFrom?.addEventListener('input', renderCampaign);
+campaignIdTo?.addEventListener('input', renderCampaign);
 
 campaignGroups?.addEventListener('click', async event => {
   const autoLink = event.target.closest('a[data-auto-field]');
@@ -719,7 +736,10 @@ function syncScopedUserSelects() {
   scopedUnitSelect.innerHTML = '<option value="">യൂണിറ്റ് തിരഞ്ഞെടുക്കുക</option>' +
     units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
   scopedUnitSelect.value = units.includes(prevUnit) ? prevUnit : '';
+  const isCampaignRole = scopedRoleSelect?.value === 'campaign';
   const isUnitRole = scopedRoleSelect?.value === 'unit';
+  scopedZoneSelect.hidden = isCampaignRole;
+  scopedZoneSelect.required = !isCampaignRole;
   scopedUnitSelect.hidden = !isUnitRole;
   scopedUnitSelect.required = isUnitRole;
 }
@@ -727,11 +747,11 @@ function syncScopedUserSelects() {
 function renderScopedUsers() {
   if (!scopedUsersList) return;
   if (!allScopedUsers.length) {
-    scopedUsersList.innerHTML = '<p class="stat-detail">ഇതുവരെ Zone/Unit ലോഗിനുകൾ സൃഷ്ടിച്ചിട്ടില്ല.</p>';
+    scopedUsersList.innerHTML = '<p class="stat-detail">ഇതുവരെ Campaign/Zone/Unit ലോഗിനുകൾ സൃഷ്ടിച്ചിട്ടില്ല.</p>';
     return;
   }
   scopedUsersList.innerHTML = allScopedUsers.map(u => {
-    const scopeLabel = u.role === 'zone' ? `Zone · ${u.zone}` : `${u.zone} · ${u.unit}`;
+    const scopeLabel = u.role === 'campaign' ? 'Campaign Only · All Contacts' : u.role === 'zone' ? `Zone · ${u.zone}` : `${u.zone} · ${u.unit}`;
     return `<div class="scoped-user-row">
       <div><strong>${escapeHtml(u.username)}</strong><span>${escapeHtml(scopeLabel)}</span></div>
       <button type="button" class="delegate-action purge-action" data-remove-user="${escapeHtml(u.username)}">✕ നീക്കം</button>

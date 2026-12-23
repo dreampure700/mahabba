@@ -98,7 +98,9 @@
               <option value="callPending">Call ചെയ്യാനുള്ളവർ</option>
               <option value="callMade">Call ചെയ്തവർ</option>
             </select>
-            <input class="delegate-search" id="campaign-search" type="search" placeholder="പേര്, ഫോൺ, യൂണിറ്റ്…" aria-label="ക്യാമ്പെയ്ൻ കോൺടാക്റ്റുകൾ തിരയുക">
+            <input class="delegate-search" id="campaign-search" type="search" placeholder="CP001, പേര്, ഫോൺ, യൂണിറ്റ്…" aria-label="ക്യാമ്പെയ്ൻ കോൺടാക്റ്റുകൾ തിരയുക">
+            <input id="campaign-id-from" type="number" min="1" placeholder="ID മുതൽ (ഉദാ: 1)" aria-label="ID From">
+            <input id="campaign-id-to" type="number" min="1" placeholder="ID വരെ (ഉദാ: 100)" aria-label="ID To">
           </div>
           <div id="campaign-groups" class="campaign-groups"></div>
         </section>
@@ -116,6 +118,7 @@
           <div class="generated-credentials-box" id="generated-credentials-box" hidden></div>
           <form class="scoped-user-form" id="scoped-user-form">
             <select id="scoped-role-select" aria-label="Role">
+              <option value="campaign">Campaign Only (All 733)</option>
               <option value="unit">Unit Login</option>
               <option value="zone">Zone Login</option>
             </select>

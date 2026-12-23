@@ -112,10 +112,10 @@ function isAdminEnabled_(username) {
 
 function getUserScope_(username) {
   const user = readAdminUsers_()[username] || {};
-  const role = user.role === 'zone' || user.role === 'unit' ? user.role : 'admin';
+  const role = user.role === 'zone' || user.role === 'unit' || user.role === 'campaign' ? user.role : 'admin';
   return {
     role: role,
-    zone: role === 'admin' ? '' : String(user.zone || ''),
+    zone: role === 'zone' || role === 'unit' ? String(user.zone || '') : '',
     unit: role === 'unit' ? String(user.unit || '') : ''
   };
 }
@@ -124,7 +124,7 @@ function listScopedUsers_() {
   const users = readAdminUsers_();
   return Object.keys(users).filter(name => {
     const u = users[name];
-    return u && u.active !== false && (u.role === 'zone' || u.role === 'unit');
+    return u && u.active !== false && (u.role === 'campaign' || u.role === 'zone' || u.role === 'unit');
   }).map(name => ({
     username: name,
     role: users[name].role,
@@ -134,9 +134,9 @@ function listScopedUsers_() {
 }
 
 function getStatsForScope_(scope) {
-  if (scope && (scope.role === 'zone' || scope.role === 'unit')) {
+  if (scope && (scope.role === 'campaign' || scope.role === 'zone' || scope.role === 'unit')) {
     const all = readCampaignItems_();
-    const filtered = all.filter(item => {
+    const filtered = scope.role === 'campaign' ? all : all.filter(item => {
       if (item.zone !== scope.zone) return false;
       if (scope.role === 'unit' && item.unit !== scope.unit) return false;
       return true;
@@ -300,9 +300,13 @@ function readCampaignItems_() {
     const name = String(row[1] || '').replace(/^'/, '').trim();
     const phone = String(row[2] || '').replace(/^'/, '').trim();
     if (!contactId && !name && !phone) return;
+    const cpNum = items.length + 1;
+    const cpId = 'CP' + String(cpNum).padStart(3, '0');
     items.push({
       rowNumber: index + 2,
       contactId: contactId || String(index + 2),
+      cpId: cpId,
+      cpNum: cpNum,
       name: name,
       phone: phone,
       whatsapp: String(row[3] || '').replace(/^'/, '').trim() || phone,
@@ -503,12 +507,12 @@ function requireAdmin_(form, action, requestId, allowScopedCampaign) {
 function saveScopedUser_(form, requestId) {
   const auth = requireAdmin_(form, 'saveScopedUser', requestId);
   if (auth.errorResponse) return auth.errorResponse;
-  const role = form.role === 'zone' ? 'zone' : form.role === 'unit' ? 'unit' : '';
-  const zone = clean_(form.zone, 80);
+  const role = form.role === 'campaign' ? 'campaign' : form.role === 'zone' ? 'zone' : form.role === 'unit' ? 'unit' : '';
+  const zone = role === 'campaign' ? '' : clean_(form.zone, 80);
   const unit = role === 'unit' ? clean_(form.unit, 80) : '';
   const username = normalizeUsername_(form.username);
   const password = String(form.password || '');
-  if (!role || !zone || (role === 'unit' && !unit)) {
+  if (!role || (role !== 'campaign' && !zone) || (role === 'unit' && !unit)) {
     return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'സോൺ/യൂണിറ്റ് വിവരങ്ങൾ പൂർണ്ണമല്ല.' });
   }
   if (!/^[a-z0-9._@-]{3,64}$/.test(username)) {
@@ -519,7 +523,7 @@ function saveScopedUser_(form, requestId) {
   }
   const users = readAdminUsers_();
   const existing = users[username];
-  if (existing && existing.role !== 'zone' && existing.role !== 'unit') {
+  if (existing && existing.role !== 'campaign' && existing.role !== 'zone' && existing.role !== 'unit') {
     return adminResponse_({ action: 'saveScopedUser', ok: false, requestId: requestId, error: 'പ്രധാന അഡ്മിൻ യൂസർനെയിം മാറ്റാൻ കഴിയില്ല.' });
   }
   const salt = Utilities.getUuid() + Utilities.getUuid();
@@ -625,7 +629,7 @@ function removeScopedUser_(form, requestId) {
   const username = normalizeUsername_(form.username);
   const users = readAdminUsers_();
   const target = users[username];
-  if (!target || (target.role !== 'zone' && target.role !== 'unit')) {
+  if (!target || (target.role !== 'campaign' && target.role !== 'zone' && target.role !== 'unit')) {
     return adminResponse_({ action: 'removeScopedUser', ok: false, requestId: requestId, error: 'ഈ ലോഗിൻ നീക്കം ചെയ്യാൻ കഴിയില്ല.' });
   }
   delete users[username];
