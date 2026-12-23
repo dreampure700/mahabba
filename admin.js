@@ -679,6 +679,9 @@ function parseCsvText(text) {
   const unitIdx = findCol(['unit', 'branch', 'place', 'യൂണിറ്റ്']);
   const wingIdx = findCol(['wing']);
   const desigIdx = findCol(['completedesignation', 'designation']);
+  const desigPartIdxs = headers
+    .map((h, i) => (/^designation\d+$/.test(h) ? i : -1))
+    .filter(i => i >= 0);
   const onlyWomen = getActiveDatasetKey() === 'women';
   return rows.slice(1).filter(cols => {
     if (!onlyWomen || wingIdx < 0) return true;
@@ -689,7 +692,12 @@ function parseCsvText(text) {
     const whatsapp = waIdx >= 0 ? cols[waIdx] || '' : phone;
     const zone = zoneIdx >= 0 ? cols[zoneIdx] || '' : 'Other';
     const unit = unitIdx >= 0 ? cols[unitIdx] || '' : 'General';
-    const designation = desigIdx >= 0 ? cols[desigIdx] || '' : '';
+    let designation = '';
+    if (desigPartIdxs.length && (desigIdx < 0 || headers[desigIdx] === 'designationcount')) {
+      designation = desigPartIdxs.map(i => String(cols[i] || '').trim()).filter(Boolean).join(' · ');
+    } else if (desigIdx >= 0 && headers[desigIdx] !== 'designationcount') {
+      designation = cols[desigIdx] || '';
+    }
     return { name, phone, whatsapp, zone, unit, designation };
   }).filter(item => item.name || item.phone);
 }
