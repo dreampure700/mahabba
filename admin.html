@@ -103,8 +103,7 @@
               <option value="callMade">Call ചെയ്തവർ</option>
             </select>
             <input class="delegate-search" id="campaign-search" type="search" placeholder="CP001, പേര്, ഫോൺ, യൂണിറ്റ്…" aria-label="ക്യാമ്പെയ്ൻ കോൺടാക്റ്റുകൾ തിരയുക">
-            <input id="campaign-id-from" type="text" inputmode="numeric" placeholder="CP മുതൽ (CP001)" aria-label="CP ID From">
-            <input id="campaign-id-to" type="text" inputmode="numeric" placeholder="CP വരെ (CP100)" aria-label="CP ID To">
+            <input id="campaign-id-range" type="text" placeholder="Range: CP030 to 50" aria-label="ID Range filter">
             <select id="campaign-page-size" aria-label="Contacts per page">
               <option value="10">10 / page</option>
               <option value="20" selected>20 / page</option>
@@ -113,14 +112,7 @@
               <option value="50">50 / page</option>
               <option value="0">All</option>
             </select>
-            <select id="campaign-country-code" aria-label="Country code for WhatsApp">
-              <option value="auto" selected>Code: Auto (+91)</option>
-              <option value="91">India (+91)</option>
-              <option value="971">UAE (+971)</option>
-              <option value="974">Qatar (+974)</option>
-              <option value="966">Saudi (+966)</option>
-              <option value="973">Bahrain (+973)</option>
-            </select>
+            <button type="button" class="campaign-clear-btn" id="clear-campaign-filters">Clear Filter</button>
           </div>
           <div id="campaign-groups" class="campaign-groups"></div>
           <div id="campaign-pagination" class="campaign-pagination" hidden></div>

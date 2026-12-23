@@ -29,10 +29,9 @@ const campaignZoneFilter = document.querySelector('#campaign-zone-filter');
 const campaignUnitFilter = document.querySelector('#campaign-unit-filter');
 const campaignStatusFilter = document.querySelector('#campaign-status-filter');
 const campaignSearch = document.querySelector('#campaign-search');
-const campaignIdFrom = document.querySelector('#campaign-id-from');
-const campaignIdTo = document.querySelector('#campaign-id-to');
+const campaignIdRange = document.querySelector('#campaign-id-range');
+const clearCampaignFiltersBtn = document.querySelector('#clear-campaign-filters');
 const campaignPageSize = document.querySelector('#campaign-page-size');
-const campaignCountryCode = document.querySelector('#campaign-country-code');
 const campaignPagination = document.querySelector('#campaign-pagination');
 const campaignGroups = document.querySelector('#campaign-groups');
 const adminCampaignSwitcher = document.querySelector('#admin-campaign-switcher');
@@ -172,8 +171,7 @@ function applyScopeUi(scope) {
   if (campaignZoneFilter) campaignZoneFilter.hidden = currentScope.role === 'zone' || currentScope.role === 'unit';
   if (campaignUnitFilter) campaignUnitFilter.hidden = currentScope.role === 'unit';
   if (campaignSearch) campaignSearch.placeholder = showingWomen ? 'WM001, പേര്, ഫോൺ, യൂണിറ്റ്…' : 'CP001, പേര്, ഫോൺ, യൂണിറ്റ്…';
-  if (campaignIdFrom) campaignIdFrom.placeholder = showingWomen ? 'WM മുതൽ (WM001)' : 'CP മുതൽ (CP001)';
-  if (campaignIdTo) campaignIdTo.placeholder = showingWomen ? 'WM വരെ (WM100)' : 'CP വരെ (CP100)';
+  if (campaignIdRange) campaignIdRange.placeholder = showingWomen ? 'Range: WM030 to 50' : 'Range: CP030 to 50';
   if (campaignScopePill) {
     if (isWomen) {
       campaignScopePill.textContent = 'Women Campaign (WM001…)';
@@ -503,24 +501,21 @@ function syncCampaignFilters() {
   if (clearCampaignBtn) clearCampaignBtn.hidden = activeList.length === 0;
 }
 
-function parseCpNumber(value) {
-  const digits = String(value || '').replace(/\D/g, '');
-  return digits ? Number(digits) : 0;
+function parseIdRange(value) {
+  const nums = (String(value || '').match(/\d+/g) || []).map(Number).filter(n => n > 0);
+  if (!nums.length) return { from: 0, to: 0 };
+  if (nums.length === 1) return { from: nums[0], to: nums[0] };
+  return { from: Math.min(nums[0], nums[1]), to: Math.max(nums[0], nums[1]) };
 }
 
 function formatCampaignWhatsapp(phone) {
   let digits = String(phone || '').replace(/\D/g, '');
   if (!digits || digits.length < 7) return '';
   if (digits.startsWith('00')) digits = digits.slice(2);
-  const selected = String(campaignCountryCode?.value || 'auto');
-  if (selected === 'auto') {
-    if (/^(971|974|966|973|965|968|91)\d{7,11}$/.test(digits)) return digits;
-    if (digits.length === 10) return `91${digits}`;
-    if (digits.length === 9 && digits.startsWith('5')) return `971${digits}`;
-    return `91${digits}`;
-  }
-  const stripped = digits.length >= 11 ? digits.replace(/^(91|971|974|966|973|965|968)/, '') : digits;
-  return `${selected}${stripped}`;
+  if (/^(971|974|966|973|965|968|91)\d{7,11}$/.test(digits)) return digits;
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 9 && digits.startsWith('5')) return `971${digits}`;
+  return `91${digits}`;
 }
 
 function formatPhoneWithCode(phone) {
@@ -546,8 +541,7 @@ function renderCampaign() {
   const unitVal = campaignUnitFilter?.value || '';
   const statusVal = campaignStatusFilter?.value || '';
   const query = String(campaignSearch?.value || '').trim().toLowerCase();
-  const fromNum = parseCpNumber(campaignIdFrom?.value);
-  const toNum = parseCpNumber(campaignIdTo?.value);
+  const { from: fromNum, to: toNum } = parseIdRange(campaignIdRange?.value);
 
   const filtered = activeList.filter((c, idx) => {
     const idPrefix = isWomenView ? 'WM' : 'CP';
@@ -811,13 +805,18 @@ campaignZoneFilter?.addEventListener('change', () => { campaignPage = 1; syncCam
 campaignUnitFilter?.addEventListener('change', () => { campaignPage = 1; renderCampaign(); });
 campaignStatusFilter?.addEventListener('change', () => { campaignPage = 1; renderCampaign(); });
 campaignSearch?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
-campaignIdFrom?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
-campaignIdTo?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
-campaignPageSize?.addEventListener('change', () => { campaignPage = 1; renderCampaign(); });
-campaignCountryCode?.addEventListener('change', () => {
-  localStorage.setItem('mahabba-campaign-country-code', campaignCountryCode.value);
+campaignIdRange?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
+clearCampaignFiltersBtn?.addEventListener('click', () => {
+  if (campaignZoneFilter) campaignZoneFilter.value = '';
+  syncCampaignFilters();
+  if (campaignUnitFilter) campaignUnitFilter.value = '';
+  if (campaignStatusFilter) campaignStatusFilter.value = '';
+  if (campaignSearch) campaignSearch.value = '';
+  if (campaignIdRange) campaignIdRange.value = '';
+  campaignPage = 1;
   renderCampaign();
 });
+campaignPageSize?.addEventListener('change', () => { campaignPage = 1; renderCampaign(); });
 switcherBtns.forEach(btn => {
   btn.addEventListener('click', () => {
     adminCampaignDataset = btn.dataset.dataset === 'women' ? 'women' : 'org';
