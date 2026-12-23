@@ -124,6 +124,13 @@ a { color:inherit; text-decoration:none; }
 .campaign-card.is-done { border-color:#cfe2d7; background:#f7fcf9; }
 .campaign-id-pill { flex:none; padding:2px 7px; border-radius:8px; background:var(--deep); color:#fff; font:700 11px/1.3 ui-monospace,monospace; letter-spacing:.03em; }
 .campaign-designation { margin:0; color:var(--muted); font-size:12px; line-height:1.4; }
+.campaign-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
+.page-info { color:var(--muted); font-size:12px; font-weight:600; }
+.page-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.page-btn { min-width:34px; height:34px; padding:0 9px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font-size:12px; font-weight:700; cursor:pointer; }
+.page-btn.active { border-color:var(--berry); background:var(--berry); color:#fff; }
+.page-btn:disabled { opacity:.4; cursor:not-allowed; }
+.page-ellipsis { padding:0 4px; color:var(--muted); font-size:12px; }
 .campaign-todo-btn { border:1px solid var(--line); background:#fff; color:var(--muted); }
 .campaign-done-wa { border:1px solid #b8dec8; background:#e7f6ed; color:#1f7a4c; }
 .campaign-done-call { border:1px solid #c6dbf7; background:#edf5ff; color:#1d4ed8; }

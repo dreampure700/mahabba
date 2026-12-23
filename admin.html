@@ -99,10 +99,19 @@
               <option value="callMade">Call ചെയ്തവർ</option>
             </select>
             <input class="delegate-search" id="campaign-search" type="search" placeholder="CP001, പേര്, ഫോൺ, യൂണിറ്റ്…" aria-label="ക്യാമ്പെയ്ൻ കോൺടാക്റ്റുകൾ തിരയുക">
-            <input id="campaign-id-from" type="number" min="1" placeholder="ID മുതൽ (ഉദാ: 1)" aria-label="ID From">
-            <input id="campaign-id-to" type="number" min="1" placeholder="ID വരെ (ഉദാ: 100)" aria-label="ID To">
+            <input id="campaign-id-from" type="text" inputmode="numeric" placeholder="CP മുതൽ (CP001)" aria-label="CP ID From">
+            <input id="campaign-id-to" type="text" inputmode="numeric" placeholder="CP വരെ (CP100)" aria-label="CP ID To">
+            <select id="campaign-page-size" aria-label="Contacts per page">
+              <option value="10">10 / page</option>
+              <option value="20" selected>20 / page</option>
+              <option value="30">30 / page</option>
+              <option value="40">40 / page</option>
+              <option value="50">50 / page</option>
+              <option value="0">All</option>
+            </select>
           </div>
           <div id="campaign-groups" class="campaign-groups"></div>
+          <div id="campaign-pagination" class="campaign-pagination" hidden></div>
         </section>
       </div>
       <div id="settings-view" hidden>

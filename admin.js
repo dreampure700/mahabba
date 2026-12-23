@@ -31,7 +31,10 @@ const campaignStatusFilter = document.querySelector('#campaign-status-filter');
 const campaignSearch = document.querySelector('#campaign-search');
 const campaignIdFrom = document.querySelector('#campaign-id-from');
 const campaignIdTo = document.querySelector('#campaign-id-to');
+const campaignPageSize = document.querySelector('#campaign-page-size');
+const campaignPagination = document.querySelector('#campaign-pagination');
 const campaignGroups = document.querySelector('#campaign-groups');
+let campaignPage = 1;
 const campaignHeaderActions = document.querySelector('#campaign-header-actions');
 const campaignTemplateBox = document.querySelector('#campaign-template-box');
 const campaignScopePill = document.querySelector('#campaign-scope-pill');
@@ -456,6 +459,11 @@ function syncCampaignFilters() {
   if (clearCampaignBtn) clearCampaignBtn.hidden = allCampaign.length === 0;
 }
 
+function parseCpNumber(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits ? Number(digits) : 0;
+}
+
 function renderCampaign() {
   if (!campaignGroups || !campaignSummary) return;
   const total = allCampaign.length;
@@ -472,8 +480,8 @@ function renderCampaign() {
   const unitVal = campaignUnitFilter?.value || '';
   const statusVal = campaignStatusFilter?.value || '';
   const query = String(campaignSearch?.value || '').trim().toLowerCase();
-  const fromNum = Number(campaignIdFrom?.value || 0);
-  const toNum = Number(campaignIdTo?.value || 0);
+  const fromNum = parseCpNumber(campaignIdFrom?.value);
+  const toNum = parseCpNumber(campaignIdTo?.value);
 
   const filtered = allCampaign.filter((c, idx) => {
     const cpNum = Number(c.cpNum) || (idx + 1);
@@ -491,14 +499,23 @@ function renderCampaign() {
   });
 
   if (!filtered.length) {
+    if (campaignPagination) campaignPagination.hidden = true;
     campaignGroups.innerHTML = total
       ? '<p class="stat-detail">തിരഞ്ഞെടുത്ത ഫിൽറ്ററിൽ കോൺടാക്റ്റുകളൊന്നും ഇല്ല.</p>'
       : '<p class="stat-detail">CSV ഫയൽ അപ്‌ലോഡ് ചെയ്യുമ്പോൾ Zone & Unit ക്രമത്തിൽ കോൺടാക്റ്റുകൾ ഇവിടെ കാണാം.</p>';
     return;
   }
 
+  const perPage = Number(campaignPageSize?.value || 20);
+  const totalPages = perPage > 0 ? Math.max(1, Math.ceil(filtered.length / perPage)) : 1;
+  if (campaignPage > totalPages) campaignPage = totalPages;
+  if (campaignPage < 1) campaignPage = 1;
+  const startIdx = perPage > 0 ? (campaignPage - 1) * perPage : 0;
+  const pageItems = perPage > 0 ? filtered.slice(startIdx, startIdx + perPage) : filtered;
+  renderCampaignPagination(filtered.length, startIdx, pageItems.length, totalPages);
+
   const byZone = new Map();
-  filtered.forEach(item => {
+  pageItems.forEach(item => {
     const z = item.zone || 'Other';
     const u = item.unit || 'General';
     if (!byZone.has(z)) byZone.set(z, new Map());
@@ -669,12 +686,50 @@ clearCampaignBtn?.addEventListener('click', async () => {
   }
 });
 
-campaignZoneFilter?.addEventListener('change', () => { syncCampaignFilters(); renderCampaign(); });
-campaignUnitFilter?.addEventListener('change', renderCampaign);
-campaignStatusFilter?.addEventListener('change', renderCampaign);
-campaignSearch?.addEventListener('input', renderCampaign);
-campaignIdFrom?.addEventListener('input', renderCampaign);
-campaignIdTo?.addEventListener('input', renderCampaign);
+function renderCampaignPagination(totalFiltered, startIdx, shownCount, totalPages) {
+  if (!campaignPagination) return;
+  if (totalPages <= 1) {
+    campaignPagination.hidden = true;
+    campaignPagination.innerHTML = '';
+    return;
+  }
+  const endNum = startIdx + shownCount;
+  const pages = [];
+  for (let p = 1; p <= totalPages; p++) {
+    if (p === 1 || p === totalPages || (p >= campaignPage - 2 && p <= campaignPage + 2)) {
+      pages.push(p);
+    } else if (pages[pages.length - 1] !== '...') {
+      pages.push('...');
+    }
+  }
+  const pageButtons = pages.map(p => p === '...'
+    ? '<span class="page-ellipsis">…</span>'
+    : `<button type="button" class="page-btn${p === campaignPage ? ' active' : ''}" data-page="${p}"${p === campaignPage ? ' aria-current="page"' : ''}>${p}</button>`
+  ).join('');
+  campaignPagination.hidden = false;
+  campaignPagination.innerHTML = `<span class="page-info">${startIdx + 1}–${endNum} / ${totalFiltered}</span>
+    <div class="page-buttons">
+      <button type="button" class="page-btn" data-page="${campaignPage - 1}"${campaignPage <= 1 ? ' disabled' : ''}>←</button>
+      ${pageButtons}
+      <button type="button" class="page-btn" data-page="${campaignPage + 1}"${campaignPage >= totalPages ? ' disabled' : ''}>→</button>
+    </div>`;
+}
+
+campaignPagination?.addEventListener('click', event => {
+  const btn = event.target.closest('button[data-page]');
+  if (!btn || btn.disabled) return;
+  campaignPage = Number(btn.dataset.page) || 1;
+  renderCampaign();
+  campaignGroups?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+campaignZoneFilter?.addEventListener('change', () => { campaignPage = 1; syncCampaignFilters(); renderCampaign(); });
+campaignUnitFilter?.addEventListener('change', () => { campaignPage = 1; renderCampaign(); });
+campaignStatusFilter?.addEventListener('change', () => { campaignPage = 1; renderCampaign(); });
+campaignSearch?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
+campaignIdFrom?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
+campaignIdTo?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
+campaignPageSize?.addEventListener('change', () => { campaignPage = 1; renderCampaign(); });
 
 campaignGroups?.addEventListener('click', async event => {
   const autoLink = event.target.closest('a[data-auto-field]');
