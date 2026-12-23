@@ -475,11 +475,18 @@ function formatCampaignWhatsapp(phone) {
   if (digits.startsWith('00')) digits = digits.slice(2);
   const selected = String(campaignCountryCode?.value || 'auto');
   if (selected === 'auto') {
+    if (/^(971|974|966|973|965|968|91)\d{7,11}$/.test(digits)) return digits;
     if (digits.length === 10) return `91${digits}`;
-    return digits;
+    if (digits.length === 9 && digits.startsWith('5')) return `971${digits}`;
+    return `91${digits}`;
   }
-  const stripped = digits.length >= 11 ? digits.replace(/^(91|971|974|966|973)/, '') : digits;
+  const stripped = digits.length >= 11 ? digits.replace(/^(91|971|974|966|973|965|968)/, '') : digits;
   return `${selected}${stripped}`;
+}
+
+function formatPhoneWithCode(phone) {
+  const wa = formatCampaignWhatsapp(phone);
+  return wa ? `+${wa}` : String(phone || '').trim();
 }
 
 function renderCampaign() {
@@ -546,11 +553,13 @@ function renderCampaign() {
     const zoneTotal = [...unitMap.values()].reduce((sum, list) => sum + list.length, 0);
     const unitsHtml = [...unitMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([unitName, members]) => {
       const membersHtml = members.map(m => {
-        const telHref = sanitizeTel(m.phone);
         const waDigits = formatCampaignWhatsapp(m.whatsapp || m.phone);
+        const callDigits = formatCampaignWhatsapp(m.phone);
+        const displayPhone = callDigits ? `+${callDigits}` : m.phone;
+        const telHref = callDigits ? `+${callDigits}` : sanitizeTel(m.phone);
         const msg = buildCampaignMessage(m.name);
         const waHref = waDigits ? (msg ? `https://wa.me/${escapeHtml(waDigits)}?text=${encodeURIComponent(msg)}` : `https://wa.me/${escapeHtml(waDigits)}`) : '';
-        const callBtn = telHref ? `<a class="delegate-action ${m.callMade ? 'campaign-done-call' : 'call-action'}" href="tel:${escapeHtml(telHref)}" data-auto-field="callMade" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.phone}<span>${m.callMade ? `✓ Called · ${escapeHtml(m.phone)}` : escapeHtml(m.phone)}</span></a>` : '';
+        const callBtn = telHref ? `<a class="delegate-action ${m.callMade ? 'campaign-done-call' : 'call-action'}" href="tel:${escapeHtml(telHref)}" data-auto-field="callMade" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.phone}<span>${m.callMade ? `✓ Called · ${escapeHtml(displayPhone)}` : escapeHtml(displayPhone)}</span></a>` : '';
         const waBtn = waHref ? `<a class="delegate-action ${m.whatsappSent ? 'campaign-done-wa' : 'whatsapp-action'}" href="${waHref}" target="_blank" rel="noopener noreferrer" data-auto-field="whatsappSent" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.whatsapp}<span>${m.whatsappSent ? '✓ WhatsApp Sent' : 'WhatsApp'}</span></a>` : '';
         const statusPills = [
           m.whatsappSent ? `<button type="button" class="status-reset-pill wa" title="അൺമാർക്ക് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക" data-campaign-field="whatsappSent" data-value="No" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">✓ WA ✕</button>` : '',
