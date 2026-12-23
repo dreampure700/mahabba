@@ -32,9 +32,14 @@ const campaignSearch = document.querySelector('#campaign-search');
 const campaignIdFrom = document.querySelector('#campaign-id-from');
 const campaignIdTo = document.querySelector('#campaign-id-to');
 const campaignPageSize = document.querySelector('#campaign-page-size');
+const campaignCountryCode = document.querySelector('#campaign-country-code');
 const campaignPagination = document.querySelector('#campaign-pagination');
 const campaignGroups = document.querySelector('#campaign-groups');
 let campaignPage = 1;
+if (campaignCountryCode) {
+  const savedCode = localStorage.getItem('mahabba-campaign-country-code');
+  if (savedCode) campaignCountryCode.value = savedCode;
+}
 const campaignHeaderActions = document.querySelector('#campaign-header-actions');
 const campaignTemplateBox = document.querySelector('#campaign-template-box');
 const campaignScopePill = document.querySelector('#campaign-scope-pill');
@@ -464,6 +469,19 @@ function parseCpNumber(value) {
   return digits ? Number(digits) : 0;
 }
 
+function formatCampaignWhatsapp(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (!digits || digits.length < 7) return '';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  const selected = String(campaignCountryCode?.value || 'auto');
+  if (selected === 'auto') {
+    if (digits.length === 10) return `91${digits}`;
+    return digits;
+  }
+  const stripped = digits.length >= 11 ? digits.replace(/^(91|971|974|966|973)/, '') : digits;
+  return `${selected}${stripped}`;
+}
+
 function renderCampaign() {
   if (!campaignGroups || !campaignSummary) return;
   const total = allCampaign.length;
@@ -529,7 +547,7 @@ function renderCampaign() {
     const unitsHtml = [...unitMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([unitName, members]) => {
       const membersHtml = members.map(m => {
         const telHref = sanitizeTel(m.phone);
-        const waDigits = sanitizeWhatsapp(m.whatsapp || m.phone);
+        const waDigits = formatCampaignWhatsapp(m.whatsapp || m.phone);
         const msg = buildCampaignMessage(m.name);
         const waHref = waDigits ? (msg ? `https://wa.me/${escapeHtml(waDigits)}?text=${encodeURIComponent(msg)}` : `https://wa.me/${escapeHtml(waDigits)}`) : '';
         const callBtn = telHref ? `<a class="delegate-action ${m.callMade ? 'campaign-done-call' : 'call-action'}" href="tel:${escapeHtml(telHref)}" data-auto-field="callMade" data-id="${escapeHtml(m.contactId)}" data-row="${Number(m.rowNumber) || 0}">${ICONS.phone}<span>${m.callMade ? `✓ Called · ${escapeHtml(m.phone)}` : escapeHtml(m.phone)}</span></a>` : '';
@@ -730,6 +748,10 @@ campaignSearch?.addEventListener('input', () => { campaignPage = 1; renderCampai
 campaignIdFrom?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
 campaignIdTo?.addEventListener('input', () => { campaignPage = 1; renderCampaign(); });
 campaignPageSize?.addEventListener('change', () => { campaignPage = 1; renderCampaign(); });
+campaignCountryCode?.addEventListener('change', () => {
+  localStorage.setItem('mahabba-campaign-country-code', campaignCountryCode.value);
+  renderCampaign();
+});
 
 campaignGroups?.addEventListener('click', async event => {
   const autoLink = event.target.closest('a[data-auto-field]');
