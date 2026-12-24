@@ -41,10 +41,6 @@ let adminCampaignDataset = 'org';
 let womenCampaignTemplate = '';
 let orgCampaignTemplate = '';
 let campaignPage = 1;
-if (campaignCountryCode) {
-  const savedCode = localStorage.getItem('mahabba-campaign-country-code');
-  if (savedCode) campaignCountryCode.value = savedCode;
-}
 const campaignHeaderActions = document.querySelector('#campaign-header-actions');
 const campaignTemplateBox = document.querySelector('#campaign-template-box');
 const campaignScopePill = document.querySelector('#campaign-scope-pill');
