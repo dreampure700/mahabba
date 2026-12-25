@@ -322,6 +322,7 @@ button, input, select { font: inherit; }
 .form-success p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .payment-box { width: 100%; min-width: 0; margin-top: 14px; padding: 14px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff9f7; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; text-align: center; }
 .payment-box .payment-title { margin: 0; color: var(--deep); font-size: 14px; font-weight: 700; }
+.payment-box .payment-instructions { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .payment-box .payment-seat-note { margin: 0; padding: 8px 10px; border-radius: 9px; background: #fff; color: var(--ink); font-size: 12px; line-height: 1.55; }
 .upi-button { width: 100%; min-height: 46px; justify-content: center; border-radius: 10px; text-align: center; text-decoration: none; }
 .upi-id-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; background: #fff; font-size: 12px; color: var(--ink); text-align: left; }
@@ -395,4 +396,36 @@ footer { min-height: 62px; padding: 10px 20px; display: flex; align-items: cente
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .petal { display: none; }
+}
+
+.whatsapp-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 900;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 22px rgba(18, 140, 126, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.whatsapp-fab:hover,
+.whatsapp-fab:focus-visible {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 12px 26px rgba(18, 140, 126, 0.45);
+}
+
+@media (max-width: 640px) {
+  .whatsapp-fab {
+    right: 14px;
+    bottom: 14px;
+    width: 50px;
+    height: 50px;
+  }
 }
