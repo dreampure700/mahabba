@@ -194,3 +194,38 @@ body.has-bottom-nav footer { padding-bottom:78px; }
   .back-link,.logout-button,.refresh-button { min-height:35px; padding:5px 10px; font-size:12px; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
+
+.duplicate-alert {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid #f59e0b;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #92400e;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.duplicate-alert:hover {
+  background: #fef3c7;
+}
+
+.duplicate-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.delegate-card.is-duplicate {
+  box-shadow: 0 0 0 2px #f59e0b;
+}

@@ -322,14 +322,52 @@ function formatDob(dob) {
   return isNaN(date.getTime()) ? dob : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
+const duplicateAlert = document.querySelector('#duplicate-alert');
+
+function getDuplicateKey(item) {
+  const digits = String(item.phone || item.whatsapp || '').replace(/\D/g, '');
+  if (digits.length >= 7) return `p:${digits.slice(-10)}`;
+  const name = String(item.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return name ? `n:${name}` : '';
+}
+
+duplicateAlert?.addEventListener('click', () => {
+  if (!delegatePaymentFilter) return;
+  delegatePaymentFilter.value = delegatePaymentFilter.value === 'duplicates' ? '' : 'duplicates';
+  renderDelegates(allDelegates);
+});
+
 function renderDelegates(rows) {
   const target = document.querySelector('#delegate-cards');
   const query = String(delegateSearch?.value || '').trim().toLowerCase();
   const payFilter = delegatePaymentFilter?.value || '';
+  const dupCounts = new Map();
+  rows.forEach(item => {
+    const key = getDuplicateKey(item);
+    if (key) dupCounts.set(key, (dupCounts.get(key) || 0) + 1);
+  });
+  const duplicateRowsCount = rows.filter(item => {
+    const key = getDuplicateKey(item);
+    return key && (dupCounts.get(key) || 0) > 1;
+  }).length;
+  if (duplicateAlert) {
+    if (duplicateRowsCount > 0) {
+      const showingDups = payFilter === 'duplicates';
+      duplicateAlert.textContent = showingDups
+        ? `⚠ ${number.format(duplicateRowsCount)} ഡ്യൂപ്ലിക്കേറ്റ് എൻട്രികൾ കാണിക്കുന്നു · എല്ലാം കാണാൻ ക്ലിക്ക് ചെയ്യുക`
+        : `⚠ ${number.format(duplicateRowsCount)} ഡ്യൂപ്ലിക്കേറ്റ് എൻട്രികൾ കണ്ടെത്തി · കാണാൻ ക്ലിക്ക് ചെയ്യുക`;
+      duplicateAlert.hidden = false;
+    } else {
+      duplicateAlert.hidden = true;
+    }
+  }
   const filtered = rows.filter(item => {
     const isPaid = item.paymentStatus === 'Paid';
+    const dupKey = getDuplicateKey(item);
+    const isDup = dupKey && (dupCounts.get(dupKey) || 0) > 1;
     if (payFilter === 'paid' && !isPaid) return false;
     if (payFilter === 'notPaid' && isPaid) return false;
+    if (payFilter === 'duplicates' && !isDup) return false;
     if (query && ![item.name, item.place, item.district, item.phone, item.whatsapp]
       .some(field => String(field || '').toLowerCase().includes(query))) return false;
     return true;
@@ -342,6 +380,10 @@ function renderDelegates(rows) {
     const isFemale = item.sex === 'female';
     const isMale = item.sex === 'male';
     const sexClass = isFemale ? 'is-female' : isMale ? 'is-male' : '';
+    const dupKey = getDuplicateKey(item);
+    const dupCount = dupKey ? (dupCounts.get(dupKey) || 0) : 0;
+    const isDup = dupCount > 1;
+    const dupBadge = isDup ? `<span class="duplicate-pill" title="ഡബിൾ എൻട്രി">⚠ Duplicate ×${number.format(dupCount)}</span>` : '';
     const sexLabel = isFemale ? 'സ്ത്രീ' : isMale ? 'പുരുഷൻ' : '-';
     const genderBadgeIcon = isFemale ? `<span class="gender-symbol female" title="സ്ത്രീ">${ICONS.female}</span>` : isMale ? `<span class="gender-symbol male" title="പുരുഷൻ">${ICONS.male}</span>` : '';
     const telHref = sanitizeTel(item.phone);
@@ -363,12 +405,13 @@ function renderDelegates(rows) {
       ? `<button type="button" class="delegate-action delete-action" data-action="deleteDelegate" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">${ICONS.trash}<span>ഡിലീറ്റ്</span></button>`
       : '';
     const utrLine = item.paymentUtr ? `<span class="meta-chip utr-chip">${ICONS.utr}<span>UTR: <code>${escapeHtml(item.paymentUtr)}</code></span></span>` : '';
-    return `<article class="delegate-card ${sexClass}">
+    return `<article class="delegate-card ${sexClass}${isDup ? ' is-duplicate' : ''}">
       <div class="delegate-card-top">
         <div class="delegate-identity">
           <strong class="delegate-name">${escapeHtml(item.name)}</strong>${genderBadgeIcon}
         </div>
         <div class="delegate-badges">
+          ${dupBadge}
           <span class="payment-pill ${paymentClass}">${paymentLabel}</span>
           <span class="delegate-badge">${sexLabel} · ${number.format(item.age || 0)} വയസ്സ്</span>
         </div>
