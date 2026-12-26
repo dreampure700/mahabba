@@ -4,6 +4,8 @@ const success = document.querySelector('#form-success');
 const consentError = document.querySelector('.consent-error');
 const formStatus = document.querySelector('#form-status');
 const submitButton = form.querySelector('.submit-button');
+const paymentTitle = document.querySelector('#payment-box .payment-title');
+const paymentInstructions = document.querySelector('#payment-instructions');
 const upiPayLink = document.querySelector('#upi-pay-link');
 const upiIdRow = document.querySelector('#upi-id-row');
 const upiIdText = document.querySelector('#upi-id-text');
@@ -158,12 +160,16 @@ function setupPaymentActions() {
     successVenueLabel.textContent = t(isFemale ? 'ladiesVenueLabel' : 'gentsVenueLabel');
     successVenueText.textContent = t(isFemale ? 'ladiesVenueText' : 'gentsVenueText');
     successVenue.href = isFemale
-      ? 'https://www.google.com/maps/dir/?api=1&destination=Ambilikala+Arcade,+Kottappuram+Bridge,+M.+G.+Road,+Thrissur'
-      : 'https://www.google.com/maps/dir/?api=1&destination=JMA+Conference+Hall,+Near+Salafi+Masjid,+Poothole,+Thrissur';
+      ? 'https://www.google.com/maps/dir/?api=1&destination=JMA+Conference+Hall,+Near+Salafi+Masjid,+Poothole,+Thrissur'
+      : 'https://www.google.com/maps/dir/?api=1&destination=Ambilikala+Arcade,+Kottappuram+Bridge,+M.+G.+Road,+Thrissur';
     successVenue.hidden = false;
   }
   const cfg = window.MAHABBA_PAYMENT_CONFIG || {};
-  const amount = Number(cfg.amount) > 0 ? Number(cfg.amount) : 1200;
+  const configuredAmount = Number(cfg.amount);
+  const amount = Number.isFinite(configuredAmount) && configuredAmount > 0 ? configuredAmount : 1200;
+  const amountText = new Intl.NumberFormat(window.MahabbaLanguage?.code === 'ml' ? 'ml-IN' : 'en-IN', {
+    style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0,
+  }).format(amount);
   const upiId = String(cfg.upiId || '').trim();
   const upiName = String(cfg.upiName || 'Mahabba Workshop').trim();
   const waRaw = String(cfg.whatsappNumber || '').replace(/\D/g, '');
@@ -171,8 +177,9 @@ function setupPaymentActions() {
 
   if (upiId) {
     const note = `Mahabba Workshop - ${lastRegistrantName || 'Registration'}`.slice(0, 60);
-    const params = new URLSearchParams({ pa: upiId, pn: upiName, am: String(amount), cu: 'INR', tn: note });
+    const params = new URLSearchParams({ pa: upiId, pn: upiName, cu: 'INR', tn: note });
     upiPayLink.href = `upi://pay?${params.toString()}`;
+    upiPayLink.textContent = t('payViaUpi').replace('{amount}', amountText);
     upiPayLink.hidden = false;
     upiIdText.textContent = upiId;
     upiIdRow.hidden = false;
@@ -182,6 +189,8 @@ function setupPaymentActions() {
     upiIdRow.hidden = true;
     paymentPendingNote.hidden = false;
   }
+  if (paymentTitle) paymentTitle.textContent = t('payFeeTitle').replace('{amount}', amountText);
+  if (paymentInstructions) paymentInstructions.textContent = t('paymentInstructions').replace('{amount}', amountText);
 
   if (waDigits.length >= 7) {
     const utrVal = utrInput.value.trim();
@@ -197,6 +206,10 @@ function setupPaymentActions() {
     whatsappConfirmLink.hidden = true;
   }
 }
+
+document.addEventListener('mahabba-language-change', () => {
+  if (lastSubmissionId && !success.hidden) setupPaymentActions();
+});
 
 copyUpiButton?.addEventListener('click', async () => {
   const upiId = upiIdText?.textContent?.trim();
