@@ -388,11 +388,21 @@ function renderDelegates(rows) {
     const genderBadgeIcon = isFemale ? `<span class="gender-symbol female" title="സ്ത്രീ">${ICONS.female}</span>` : isMale ? `<span class="gender-symbol male" title="പുരുഷൻ">${ICONS.male}</span>` : '';
     const telHref = sanitizeTel(item.phone);
     const waDigits = sanitizeWhatsapp(item.whatsapp || item.phone);
+    const regNum = Number(item.rowNumber) > 1 ? String(Number(item.rowNumber) - 1).padStart(3, '0') : '';
+    const regId = regNum ? `MHB-${regNum}` : (item.rowKey || '-');
+    const venueLabel = isFemale ? 'ലേഡീസ്' : 'ജെൻസ്';
+    const venueAddress = isFemale
+      ? 'JMA Conference Hall, Near Salafi Masjid, Poothole, Thrissur'
+      : 'Ambilikala Arcade, Kottappuram Bridge, M. G. Road, Thrissur';
+    const venueMapLink = isFemale
+      ? 'https://www.google.com/maps/dir/?api=1&destination=JMA+Conference+Hall,+Near+Salafi+Masjid,+Poothole,+Thrissur'
+      : 'https://www.google.com/maps/dir/?api=1&destination=Ambilikala+Arcade,+Kottappuram+Bridge,+M.+G.+Road,+Thrissur';
+    const delegateWaMsg = `അസ്സലാമു അലൈക്കും,\nപ്രിയപ്പെട്ട ${item.name || ''},\n\nവിസ്ഡം യൂത്ത് തൃശ്ശൂർ ജില്ലാ കമ്മിറ്റി സംഘടിപ്പിക്കുന്ന *മഹബ്ബ — Pre-Marital Workshop*-ലേക്കുള്ള താങ്കളുടെ രജിസ്ട്രേഷൻ വിജയകരമായി ലഭിച്ചിരിക്കുന്നു.\n\n📋 *രജിസ്ട്രേഷൻ വിവരങ്ങൾ:*\n• *രജിസ്ട്രേഷൻ ഐഡി:* ${regId}\n• *പേര്:* ${item.name || ''}\n• *സ്ഥലം:* ${item.place || ''}\n• *ഫോൺ നമ്പർ:* ${item.phone || ''}\n\n📅 *തീയതി:* 2026 ഡിസംബർ 27 (ഞായർ)\n⏰ *സമയം:* രാവിലെ 9:00 – വൈകിട്ട് 4:30\n📍 *വേദി (${venueLabel}):* ${venueAddress}\n🗺️ *ലൊക്കേഷൻ ലിങ്ക്:* ${venueMapLink}\n\nപ്രോഗ്രാമുമായി ബന്ധപ്പെട്ട കൂടുതൽ വിവരങ്ങൾക്കും അറിയിപ്പുകൾക്കുമായി താഴെ കാണുന്ന *WhatsApp കമ്മ്യൂണിറ്റിയിൽ* ഉടൻ തന്നെ ജോയിൻ ചെയ്യുക:\n🔗 https://chat.whatsapp.com/GmMNOJZ5S2bLkaEJcdiHM7\n\nസസ്നേഹം,\n*വിസ്ഡം യൂത്ത് തൃശ്ശൂർ ജില്ലാ കമ്മിറ്റി*`;
     const callButton = telHref
       ? `<a class="delegate-action call-action" href="tel:${escapeHtml(telHref)}">${ICONS.phone}<span>${escapeHtml(item.phone)}</span></a>`
       : '';
     const waButton = waDigits
-      ? `<a class="delegate-action whatsapp-action" href="https://wa.me/${escapeHtml(waDigits)}" target="_blank" rel="noopener noreferrer">${ICONS.whatsapp}<span>WhatsApp</span></a>`
+      ? `<a class="delegate-action whatsapp-action" href="https://wa.me/${escapeHtml(waDigits)}?text=${encodeURIComponent(delegateWaMsg)}" target="_blank" rel="noopener noreferrer">${ICONS.whatsapp}<span>WhatsApp</span></a>`
       : '';
     const paymentStatus = item.paymentStatus === 'Paid' ? 'Paid' : item.paymentStatus === 'UTR Submitted' ? 'UTR Submitted' : 'Pending';
     const paymentClass = paymentStatus === 'Paid' ? 'paid' : paymentStatus === 'UTR Submitted' ? 'utr' : 'pending';
