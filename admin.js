@@ -350,6 +350,10 @@ function renderCheckin(rows) {
   if (!checkinCards || !checkinSummary) return;
   const total = rows.length;
   const presentCount = rows.filter(r => r.attendance === 'Present').length;
+  const maleTotal = rows.filter(r => r.sex === 'male').length;
+  const malePresent = rows.filter(r => r.sex === 'male' && r.attendance === 'Present').length;
+  const femaleTotal = rows.filter(r => r.sex === 'female').length;
+  const femalePresent = rows.filter(r => r.sex === 'female' && r.attendance === 'Present').length;
   const pendingArrival = total - presentCount;
   const notPaidCount = rows.filter(r => r.paymentStatus !== 'Paid').length;
   const ramshadCount = rows.filter(r => r.paymentStatus === 'Paid' && (r.receivedBy || 'RAMSHAD') === 'RAMSHAD').length;
@@ -358,6 +362,8 @@ function renderCheckin(rows) {
   const shahanaCount = rows.filter(r => r.paymentStatus === 'Paid' && r.receivedBy === 'SHAHANA').length;
   checkinSummary.innerHTML = [
     card('Present', presentCount, `${total ? Math.round(presentCount * 100 / total) : 0}% · Not Paid: ${notPaidCount}`, true),
+    card('Gents Venue', malePresent, `${maleTotal} ൽ ${malePresent} · Ambilikala`),
+    card('Ladies Venue', femalePresent, `${femaleTotal} ൽ ${femalePresent} · JMA Hall`),
     card('RAMSHAD', ramshadCount, `₹${number.format(ramshadCount * 1200)}`),
     card('ASLAM', aslamCount, `₹${number.format(aslamCount * 1200)}`),
     card('MUNAWWAR', munawwarCount, `₹${number.format(munawwarCount * 1200)}`),
