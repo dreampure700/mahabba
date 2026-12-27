@@ -365,17 +365,15 @@ function renderCheckin(rows) {
   const directRows = rows.filter(isDirectPay);
   const directCount = directRows.length;
   const ramshadDirect = directRows.filter(r => (r.receivedBy || 'RAMSHAD') === 'RAMSHAD').length;
-  const aslamDirect = directRows.filter(r => r.receivedBy === 'ASLAM').length;
   const munawwarDirect = directRows.filter(r => r.receivedBy === 'MUNAWWAR').length;
   const shahanaDirect = directRows.filter(r => r.receivedBy === 'SHAHANA').length;
   checkinSummary.innerHTML = [
     card('Present', presentCount, `${total ? Math.round(presentCount * 100 / total) : 0}% · Not Paid: ${notPaidCount}`, true),
     card('Gents Venue', malePresent, `${maleTotal} ൽ ${malePresent} · Ambilikala`),
     card('Ladies Venue', femalePresent, `${femaleTotal} ൽ ${femalePresent} · JMA Hall`),
-    card('Ramshadka (Online)', onlineCount, `₹${number.format(onlineCount * 1200)}`),
+    card('Ramshad Online', onlineCount, `₹${number.format(onlineCount * 1200)} · Before 27 Dec`),
     card('Direct Received', directCount, `₹${number.format(directCount * 1200)} · Today`),
     card('Direct · RAMSHAD', ramshadDirect, `₹${number.format(ramshadDirect * 1200)}`),
-    card('Direct · ASLAM', aslamDirect, `₹${number.format(aslamDirect * 1200)}`),
     card('Direct · MUNAWWAR', munawwarDirect, `₹${number.format(munawwarDirect * 1200)}`),
     card('Direct · SHAHANA', shahanaDirect, `₹${number.format(shahanaDirect * 1200)}`),
   ].join('');
@@ -410,7 +408,7 @@ function renderCheckin(rows) {
     const receiverLabel = isPaid ? (item.receivedBy || 'RAMSHAD') : '';
     const isDirect = isDirectPay(item);
     const payPill = isPaid
-      ? `<span class="payment-pill paid">${isDirect ? `✓ Direct · ${escapeHtml(receiverLabel)}` : '✓ Paid · Ramshadka (Online)'}</span>`
+      ? `<span class="payment-pill paid">${isDirect ? `✓ Direct · ${escapeHtml(receiverLabel)}` : '✓ Ramshad Online'}</span>`
       : '<span class="payment-pill pending">Not Paid · ₹1,200</span>';
     let actions = '';
     if (isPresent) {
