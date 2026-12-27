@@ -364,7 +364,6 @@ function renderCheckin(rows) {
   const onlineCount = rows.filter(r => r.paymentStatus === 'Paid' && !isDirectPay(r)).length;
   const directRows = rows.filter(isDirectPay);
   const directCount = directRows.length;
-  const ramshadDirect = directRows.filter(r => (r.receivedBy || 'RAMSHAD') === 'RAMSHAD').length;
   const munawwarDirect = directRows.filter(r => r.receivedBy === 'MUNAWWAR').length;
   const shahanaDirect = directRows.filter(r => r.receivedBy === 'SHAHANA').length;
   checkinSummary.innerHTML = [
@@ -373,7 +372,6 @@ function renderCheckin(rows) {
     card('Ladies Venue', femalePresent, `${femaleTotal} ൽ ${femalePresent} · JMA Hall`),
     card('Ramshad Online', onlineCount, `₹${number.format(onlineCount * 1200)} · Before 27 Dec`),
     card('Direct Received', directCount, `₹${number.format(directCount * 1200)} · Today`),
-    card('Direct · RAMSHAD', ramshadDirect, `₹${number.format(ramshadDirect * 1200)}`),
     card('Direct · MUNAWWAR', munawwarDirect, `₹${number.format(munawwarDirect * 1200)}`),
     card('Direct · SHAHANA', shahanaDirect, `₹${number.format(shahanaDirect * 1200)}`),
   ].join('');
