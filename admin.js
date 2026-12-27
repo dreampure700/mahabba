@@ -18,6 +18,7 @@ const checkinView = document.querySelector('#checkin-view');
 const delegatesView = document.querySelector('#delegates-view');
 const checkinSummary = document.querySelector('#checkin-summary');
 const checkinSearch = document.querySelector('#checkin-search');
+const checkinVenueFilter = document.querySelector('#checkin-venue-filter');
 const checkinFilter = document.querySelector('#checkin-filter');
 const checkinReceiver = document.querySelector('#checkin-receiver');
 const checkinCards = document.querySelector('#checkin-cards');
@@ -371,10 +372,12 @@ function renderCheckin(rows) {
   ].join('');
 
   const query = String(checkinSearch?.value || '').trim().toLowerCase();
+  const venue = checkinVenueFilter?.value || 'all';
   const mode = checkinFilter?.value || 'all';
   const filtered = rows.filter(item => {
     const isPresent = item.attendance === 'Present';
     const isPaid = item.paymentStatus === 'Paid';
+    if (venue !== 'all' && item.sex !== venue) return false;
     if (mode === 'pendingArrival' && isPresent) return false;
     if (mode === 'present' && !isPresent) return false;
     if (mode === 'notPaid' && isPaid) return false;
@@ -424,6 +427,7 @@ function renderCheckin(rows) {
 }
 
 checkinSearch?.addEventListener('input', () => renderCheckin(allDelegates));
+checkinVenueFilter?.addEventListener('change', () => renderCheckin(allDelegates));
 checkinFilter?.addEventListener('change', () => renderCheckin(allDelegates));
 
 checkinCards?.addEventListener('click', async event => {
