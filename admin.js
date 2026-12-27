@@ -355,11 +355,13 @@ function renderCheckin(rows) {
   const ramshadCount = rows.filter(r => r.paymentStatus === 'Paid' && (r.receivedBy || 'RAMSHAD') === 'RAMSHAD').length;
   const aslamCount = rows.filter(r => r.paymentStatus === 'Paid' && r.receivedBy === 'ASLAM').length;
   const munawwarCount = rows.filter(r => r.paymentStatus === 'Paid' && r.receivedBy === 'MUNAWWAR').length;
+  const shahanaCount = rows.filter(r => r.paymentStatus === 'Paid' && r.receivedBy === 'SHAHANA').length;
   checkinSummary.innerHTML = [
     card('Present', presentCount, `${total ? Math.round(presentCount * 100 / total) : 0}% · Not Paid: ${notPaidCount}`, true),
     card('RAMSHAD', ramshadCount, `₹${number.format(ramshadCount * 1200)}`),
     card('ASLAM', aslamCount, `₹${number.format(aslamCount * 1200)}`),
     card('MUNAWWAR', munawwarCount, `₹${number.format(munawwarCount * 1200)}`),
+    card('SHAHANA', shahanaCount, `₹${number.format(shahanaCount * 1200)}`),
   ].join('');
 
   const query = String(checkinSearch?.value || '').trim().toLowerCase();
