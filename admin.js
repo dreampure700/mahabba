@@ -365,7 +365,7 @@ function renderCheckin(rows) {
   const directRows = rows.filter(isDirectPay);
   const directCount = directRows.length;
   const munawwarDirect = directRows.filter(r => r.receivedBy === 'MUNAWWAR').length;
-  const shahanaDirect = directRows.filter(r => r.receivedBy === 'SHAHANA').length;
+  const shahanaDirect = directRows.filter(r => r.receivedBy !== 'MUNAWWAR').length;
   checkinSummary.innerHTML = [
     card('Present', presentCount, `${total ? Math.round(presentCount * 100 / total) : 0}% · Not Paid: ${notPaidCount}`, true),
     card('Gents Venue', malePresent, `${maleTotal} ൽ ${malePresent} · Ambilikala`),
@@ -405,8 +405,9 @@ function renderCheckin(rows) {
     const sexLabel = isFemale ? 'സ്ത്രീ' : 'പുരുഷൻ';
     const receiverLabel = isPaid ? (item.receivedBy || 'RAMSHAD') : '';
     const isDirect = isDirectPay(item);
+    const directReceiver = item.receivedBy === 'MUNAWWAR' ? 'MUNAWWAR' : 'SHAHANA';
     const payPill = isPaid
-      ? `<span class="payment-pill paid">${isDirect ? `✓ Direct · ${escapeHtml(receiverLabel)}` : '✓ Ramshad Online'}</span>`
+      ? `<span class="payment-pill paid">${isDirect ? `✓ Direct · ${escapeHtml(directReceiver)}` : '✓ Ramshad Online'}</span>`
       : '<span class="payment-pill pending">Not Paid · ₹1,200</span>';
     let actions = '';
     if (isPresent) {
