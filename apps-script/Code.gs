@@ -4,7 +4,7 @@ const DATA_TAB = 'Mahabba Data';
 const TRASH_TAB = 'Trash';
 const CAMPAIGN_TAB = 'Campaign';
 const WOMEN_CAMPAIGN_TAB = 'Women Campaign';
-const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR', 'Attendance', 'Checked In At', 'Received By'];
+const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR', 'Attendance', 'Checked In At', 'Received By', 'Marked By'];
 const TRASH_HEADERS = ['Deleted At'].concat(HEADERS);
 const CAMPAIGN_HEADERS = ['Contact ID', 'Name', 'Phone', 'WhatsApp', 'Zone', 'Unit', 'WhatsApp Sent', 'Call Made', 'Updated At', 'Designation'];
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
@@ -259,6 +259,7 @@ function getStats_() {
       : String(checkedInAtRaw || '').replace(/^'/, '').trim();
     const receivedByRaw = String(row[14] || '').replace(/^'/, '').trim().toUpperCase();
     const receivedBy = paymentStatus === 'Paid' ? (receivedByRaw || 'RAMSHAD') : receivedByRaw;
+    const markedBy = String(row[15] || '').replace(/^'/, '').trim().toUpperCase();
     if (attendance === 'Present') presentCount++;
     if (paymentStatus === 'Paid') paidCount++;
     else pendingCount++;
@@ -278,7 +279,8 @@ function getStats_() {
       paymentUtr: paymentUtr,
       attendance: attendance,
       checkedInAt: checkedInAt,
-      receivedBy: receivedBy
+      receivedBy: receivedBy,
+      markedBy: markedBy
     });
   });
   const trash = readTrashItems_();
@@ -790,6 +792,7 @@ function updateAttendance_(form, requestId) {
   const present = clean_(form.attendance, 20) === 'Present';
   const markPaid = form.markPaid === 'true';
   const receivedBy = clean_(form.receivedBy, 20).toUpperCase() === 'ASLAM' ? 'ASLAM' : 'RAMSHAD';
+  const markedBy = clean_(form.markedBy, 20).toUpperCase() === 'ASLAM' ? 'ASLAM' : (form.markedBy ? 'RAMSHAD' : receivedBy);
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -807,6 +810,7 @@ function updateAttendance_(form, requestId) {
       sheet.getRange(rowIndex, 15).setValue(receivedBy);
     }
     sheet.getRange(rowIndex, 13, 1, 2).setValues([[present ? 'Present' : '', timeLabel]]);
+    sheet.getRange(rowIndex, 16).setValue(present ? markedBy : '');
     return adminResponse_({ action: 'updateAttendance', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'updateAttendance', ok: false, requestId: requestId, error: 'അറ്റൻഡൻസ് സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
@@ -851,7 +855,8 @@ function spotRegister_(form, requestId) {
       paid ? 'Spot Admission' : '',
       present ? 'Present' : '',
       timeLabel,
-      paid ? receivedBy : ''
+      paid ? receivedBy : '',
+      present ? receivedBy : ''
     ];
     sheet.appendRow(rowValues);
     return adminResponse_({ action: 'spotRegister', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });

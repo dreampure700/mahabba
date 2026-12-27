@@ -391,7 +391,8 @@ function renderCheckin(rows) {
       : '<span class="payment-pill pending">Not Paid · ₹1,200</span>';
     let actions = '';
     if (isPresent) {
-      actions = `<span class="checkin-present-pill">✓ Present${item.checkedInAt ? ` · ${escapeHtml(item.checkedInAt)}` : ''}</span>`
+      const bySuffix = item.markedBy ? ` · ${escapeHtml(item.markedBy)}` : '';
+      actions = `<span class="checkin-present-pill">✓ Present${item.checkedInAt ? ` · ${escapeHtml(item.checkedInAt)}` : ''}${bySuffix}</span>`
         + `<button type="button" class="checkin-undo-btn" data-checkin-action="undo" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">Undo</button>`;
     } else if (isPaid) {
       actions = `<button type="button" class="checkin-go-btn" data-checkin-action="present" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">✓ Check-in</button>`;
@@ -438,10 +439,11 @@ checkinCards?.addEventListener('click', async event => {
       attendance: isUndo ? '' : 'Present',
       markPaid: markPaid ? 'true' : 'false',
       receivedBy,
+      markedBy: receivedBy,
     });
     if (!result?.ok) throw new Error(result?.error || 'സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
     if (result.stats) renderStats(result.stats);
-    showCheckinStatus(isUndo ? `${name} — അറ്റൻഡൻസ് മാറ്റി.` : markPaid ? `${name} — ₹1,200 Paid (${receivedBy}) & Present ആയി!` : `${name} — Present ആയി!`);
+    showCheckinStatus(isUndo ? `${name} — അറ്റൻഡൻസ് മാറ്റി.` : markPaid ? `${name} — ₹1,200 Paid (${receivedBy}) & Present ആയി!` : `${name} — Present (${receivedBy}) ആയി!`);
   } catch (err) {
     btn.disabled = false;
     btn.textContent = origText;
