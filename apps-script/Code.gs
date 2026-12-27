@@ -4,7 +4,7 @@ const DATA_TAB = 'Mahabba Data';
 const TRASH_TAB = 'Trash';
 const CAMPAIGN_TAB = 'Campaign';
 const WOMEN_CAMPAIGN_TAB = 'Women Campaign';
-const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR', 'Attendance', 'Checked In At'];
+const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR', 'Attendance', 'Checked In At', 'Received By'];
 const TRASH_HEADERS = ['Deleted At'].concat(HEADERS);
 const CAMPAIGN_HEADERS = ['Contact ID', 'Name', 'Phone', 'WhatsApp', 'Zone', 'Unit', 'WhatsApp Sent', 'Call Made', 'Updated At', 'Designation'];
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
@@ -257,6 +257,8 @@ function getStats_() {
     const checkedInAt = checkedInAtRaw instanceof Date
       ? Utilities.formatDate(checkedInAtRaw, TIME_ZONE, 'hh:mm a')
       : String(checkedInAtRaw || '').replace(/^'/, '').trim();
+    const receivedByRaw = String(row[14] || '').replace(/^'/, '').trim().toUpperCase();
+    const receivedBy = paymentStatus === 'Paid' ? (receivedByRaw || 'RAMSHAD') : receivedByRaw;
     if (attendance === 'Present') presentCount++;
     if (paymentStatus === 'Paid') paidCount++;
     else pendingCount++;
@@ -275,7 +277,8 @@ function getStats_() {
       paymentStatus: paymentStatus,
       paymentUtr: paymentUtr,
       attendance: attendance,
-      checkedInAt: checkedInAt
+      checkedInAt: checkedInAt,
+      receivedBy: receivedBy
     });
   });
   const trash = readTrashItems_();
@@ -786,6 +789,7 @@ function updateAttendance_(form, requestId) {
   const preferredRow = Number(form.rowNumber || 0);
   const present = clean_(form.attendance, 20) === 'Present';
   const markPaid = form.markPaid === 'true';
+  const receivedBy = clean_(form.receivedBy, 20).toUpperCase() === 'ASLAM' ? 'ASLAM' : 'RAMSHAD';
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -800,6 +804,7 @@ function updateAttendance_(form, requestId) {
       if (!String(sheet.getRange(rowIndex, 12).getValue() || '').trim()) {
         sheet.getRange(rowIndex, 12).setValue('Spot');
       }
+      sheet.getRange(rowIndex, 15).setValue(receivedBy);
     }
     sheet.getRange(rowIndex, 13, 1, 2).setValues([[present ? 'Present' : '', timeLabel]]);
     return adminResponse_({ action: 'updateAttendance', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
@@ -821,6 +826,7 @@ function spotRegister_(form, requestId) {
   const place = clean_(form.place, 120);
   const paid = form.paid !== 'false';
   const present = form.present !== 'false';
+  const receivedBy = clean_(form.receivedBy, 20).toUpperCase() === 'ASLAM' ? 'ASLAM' : 'RAMSHAD';
   if (!name || !phone) {
     return adminResponse_({ action: 'spotRegister', ok: false, requestId: requestId, error: 'പേരും മൊബൈൽ നമ്പറും നിർബന്ധമാണ്.' });
   }
@@ -844,7 +850,8 @@ function spotRegister_(form, requestId) {
       paid ? 'Paid' : 'Pending',
       paid ? 'Spot Admission' : '',
       present ? 'Present' : '',
-      timeLabel
+      timeLabel,
+      paid ? receivedBy : ''
     ];
     sheet.appendRow(rowValues);
     return adminResponse_({ action: 'spotRegister', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });

@@ -19,6 +19,7 @@ const delegatesView = document.querySelector('#delegates-view');
 const checkinSummary = document.querySelector('#checkin-summary');
 const checkinSearch = document.querySelector('#checkin-search');
 const checkinFilter = document.querySelector('#checkin-filter');
+const checkinReceiver = document.querySelector('#checkin-receiver');
 const checkinCards = document.querySelector('#checkin-cards');
 const checkinStatusMsg = document.querySelector('#checkin-status-msg');
 const openSpotModalBtn = document.querySelector('#open-spot-modal');
@@ -351,10 +352,12 @@ function renderCheckin(rows) {
   const presentCount = rows.filter(r => r.attendance === 'Present').length;
   const pendingArrival = total - presentCount;
   const notPaidCount = rows.filter(r => r.paymentStatus !== 'Paid').length;
+  const ramshadCount = rows.filter(r => r.paymentStatus === 'Paid' && (r.receivedBy || 'RAMSHAD') === 'RAMSHAD').length;
+  const aslamCount = rows.filter(r => r.paymentStatus === 'Paid' && r.receivedBy === 'ASLAM').length;
   checkinSummary.innerHTML = [
     card('Present', presentCount, `${total ? Math.round(presentCount * 100 / total) : 0}% എത്തി`, true),
-    card('എത്താനുള്ളവർ', pendingArrival, `${total} ആകെ`),
-    card('Not Paid', notPaidCount, 'ഫീസ് ബാക്കിയുള്ളവർ'),
+    card('RAMSHAD', ramshadCount, `₹${number.format(ramshadCount * 1200)}`),
+    card('ASLAM', aslamCount, `₹${number.format(aslamCount * 1200)} · Not Paid: ${notPaidCount}`),
   ].join('');
 
   const query = String(checkinSearch?.value || '').trim().toLowerCase();
@@ -382,8 +385,9 @@ function renderCheckin(rows) {
     const regNum = Number(item.rowNumber) > 1 ? String(Number(item.rowNumber) - 1).padStart(3, '0') : '';
     const regId = regNum ? `MHB-${regNum}` : '';
     const sexLabel = isFemale ? 'സ്ത്രീ' : 'പുരുഷൻ';
+    const receiverLabel = isPaid ? (item.receivedBy || 'RAMSHAD') : '';
     const payPill = isPaid
-      ? '<span class="payment-pill paid">✓ Paid</span>'
+      ? `<span class="payment-pill paid">✓ Paid · ${escapeHtml(receiverLabel)}</span>`
       : '<span class="payment-pill pending">Not Paid · ₹1,200</span>';
     let actions = '';
     if (isPresent) {
@@ -426,16 +430,18 @@ checkinCards?.addEventListener('click', async event => {
   try {
     const isUndo = action === 'undo';
     const markPaid = action === 'payAndPresent';
+    const receivedBy = checkinReceiver?.value || 'RAMSHAD';
     const result = await postAppsScript('updateAttendance', {
       sessionToken: token,
       rowKey,
       rowNumber,
       attendance: isUndo ? '' : 'Present',
       markPaid: markPaid ? 'true' : 'false',
+      receivedBy,
     });
     if (!result?.ok) throw new Error(result?.error || 'സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
     if (result.stats) renderStats(result.stats);
-    showCheckinStatus(isUndo ? `${name} — അറ്റൻഡൻസ് മാറ്റി.` : markPaid ? `${name} — ₹1,200 Paid & Present ആയി!` : `${name} — Present ആയി!`);
+    showCheckinStatus(isUndo ? `${name} — അറ്റൻഡൻസ് മാറ്റി.` : markPaid ? `${name} — ₹1,200 Paid (${receivedBy}) & Present ആയി!` : `${name} — Present ആയി!`);
   } catch (err) {
     btn.disabled = false;
     btn.textContent = origText;
@@ -469,6 +475,7 @@ spotForm?.addEventListener('submit', async event => {
   const district = document.querySelector('#spot-district')?.value.trim() || 'തൃശ്ശൂർ';
   const paid = Boolean(document.querySelector('#spot-paid')?.checked);
   const present = Boolean(document.querySelector('#spot-present')?.checked);
+  const receivedBy = document.querySelector('#spot-receiver')?.value || checkinReceiver?.value || 'RAMSHAD';
   if (!name || !phone) return;
   if (spotError) spotError.hidden = true;
   if (spotSubmitBtn) { spotSubmitBtn.disabled = true; spotSubmitBtn.textContent = 'സേവ് ചെയ്യുന്നു…'; }
@@ -483,6 +490,7 @@ spotForm?.addEventListener('submit', async event => {
       district,
       paid: paid ? 'true' : 'false',
       present: present ? 'true' : 'false',
+      receivedBy,
     });
     if (!result?.ok) throw new Error(result?.error || 'സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
     if (result.stats) renderStats(result.stats);

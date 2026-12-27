@@ -67,6 +67,10 @@
               <option value="present">Present</option>
               <option value="notPaid">Not Paid</option>
             </select>
+            <select class="delegate-payment-filter" id="checkin-receiver" aria-label="Cash Received By">
+              <option value="RAMSHAD">Cash: RAMSHAD</option>
+              <option value="ASLAM">Cash: ASLAM</option>
+            </select>
           </div>
           <p class="checkin-status-msg" id="checkin-status-msg" role="status" aria-live="polite" hidden></p>
           <div id="checkin-cards" class="checkin-grid"></div>
@@ -221,6 +225,10 @@
       <div class="spot-checks">
         <label><input id="spot-paid" type="checkbox" checked> ₹1,200 വാങ്ങി (Paid)</label>
         <label><input id="spot-present" type="checkbox" checked> അറ്റൻഡൻസ് Mark Present</label>
+        <select id="spot-receiver" aria-label="Cash Received By">
+          <option value="RAMSHAD">Received by: RAMSHAD</option>
+          <option value="ASLAM">Received by: ASLAM</option>
+        </select>
       </div>
       <p class="spot-error" id="spot-error" role="alert" hidden></p>
       <button type="submit" class="primary-button spot-submit-btn" id="spot-submit-btn">സേവ് &amp; Check-in</button>
