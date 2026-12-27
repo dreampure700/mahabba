@@ -434,8 +434,22 @@ function renderCheckin(rows) {
 }
 
 checkinSearch?.addEventListener('input', () => renderCheckin(allDelegates));
-checkinVenueFilter?.addEventListener('change', () => renderCheckin(allDelegates));
+checkinVenueFilter?.addEventListener('change', () => {
+  document.querySelectorAll('#checkin-section-tabs .switcher-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.venue === (checkinVenueFilter.value || 'all'));
+  });
+  renderCheckin(allDelegates);
+});
 checkinFilter?.addEventListener('change', () => renderCheckin(allDelegates));
+document.querySelector('#checkin-section-tabs')?.addEventListener('click', event => {
+  const btn = event.target.closest('button[data-venue]');
+  if (!btn || !checkinVenueFilter) return;
+  checkinVenueFilter.value = btn.dataset.venue;
+  document.querySelectorAll('#checkin-section-tabs .switcher-btn').forEach(b => {
+    b.classList.toggle('active', b === btn);
+  });
+  renderCheckin(allDelegates);
+});
 
 checkinCards?.addEventListener('click', async event => {
   const btn = event.target.closest('button[data-checkin-action]');

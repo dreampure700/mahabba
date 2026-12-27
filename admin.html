@@ -58,6 +58,11 @@
             <div><p class="eyebrow">വെന്യു · വേഗത്തിലുള്ള എൻട്രി</p><h2>ചെക്ക്-ഇൻ & അറ്റൻഡൻസ്</h2></div>
             <button class="spot-add-btn" id="open-spot-modal" type="button">+ സ്പോട്ട്</button>
           </div>
+          <div class="admin-campaign-switcher checkin-section-tabs" id="checkin-section-tabs">
+            <button type="button" class="switcher-btn active" data-venue="all">All</button>
+            <button type="button" class="switcher-btn" data-venue="male">Gents (Ambilikala)</button>
+            <button type="button" class="switcher-btn" data-venue="female">Ladies (JMA Hall)</button>
+          </div>
           <div class="checkin-summary" id="checkin-summary"></div>
           <div class="checkin-controls">
             <input class="delegate-search checkin-search" id="checkin-search" type="search" placeholder="പേര് അല്ലെങ്കിൽ മൊബൈൽ നമ്പർ…" aria-label="ചെക്ക്-ഇൻ തിരയുക" autocomplete="off">
@@ -68,8 +73,8 @@
             </select>
             <select class="delegate-payment-filter" id="checkin-filter" aria-label="ചെക്ക്-ഇൻ ഫിൽറ്റർ">
               <option value="all">എല്ലാവരും</option>
+              <option value="present">Attended (Present)</option>
               <option value="pendingArrival">എത്താനുള്ളവർ</option>
-              <option value="present">Present</option>
               <option value="notPaid">Not Paid</option>
             </select>
             <select class="delegate-payment-filter" id="checkin-receiver" aria-label="Cash Received By">
