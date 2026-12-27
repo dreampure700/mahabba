@@ -791,8 +791,10 @@ function updateAttendance_(form, requestId) {
   const preferredRow = Number(form.rowNumber || 0);
   const present = clean_(form.attendance, 20) === 'Present';
   const markPaid = form.markPaid === 'true';
-  const receivedBy = clean_(form.receivedBy, 20).toUpperCase() === 'ASLAM' ? 'ASLAM' : 'RAMSHAD';
-  const markedBy = clean_(form.markedBy, 20).toUpperCase() === 'ASLAM' ? 'ASLAM' : (form.markedBy ? 'RAMSHAD' : receivedBy);
+  const receivedRaw = clean_(form.receivedBy, 20).toUpperCase();
+  const receivedBy = (receivedRaw === 'ASLAM' || receivedRaw === 'MUNAWWAR') ? receivedRaw : 'RAMSHAD';
+  const markedRaw = clean_(form.markedBy, 20).toUpperCase();
+  const markedBy = (markedRaw === 'ASLAM' || markedRaw === 'MUNAWWAR' || markedRaw === 'RAMSHAD') ? markedRaw : receivedBy;
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -830,7 +832,8 @@ function spotRegister_(form, requestId) {
   const place = clean_(form.place, 120);
   const paid = form.paid !== 'false';
   const present = form.present !== 'false';
-  const receivedBy = clean_(form.receivedBy, 20).toUpperCase() === 'ASLAM' ? 'ASLAM' : 'RAMSHAD';
+  const receivedRaw = clean_(form.receivedBy, 20).toUpperCase();
+  const receivedBy = (receivedRaw === 'ASLAM' || receivedRaw === 'MUNAWWAR') ? receivedRaw : 'RAMSHAD';
   if (!name || !phone) {
     return adminResponse_({ action: 'spotRegister', ok: false, requestId: requestId, error: 'പേരും മൊബൈൽ നമ്പറും നിർബന്ധമാണ്.' });
   }
