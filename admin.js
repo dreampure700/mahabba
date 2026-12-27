@@ -357,7 +357,10 @@ function renderCheckin(rows) {
   const femalePresent = rows.filter(r => r.sex === 'female' && r.attendance === 'Present').length;
   const pendingArrival = total - presentCount;
   const notPaidCount = rows.filter(r => r.paymentStatus !== 'Paid').length;
-  const isDirectPay = r => r.paymentStatus === 'Paid' && /^(spot|spot admission)$/i.test(String(r.paymentUtr || '').trim());
+  const isDirectPay = r => r.paymentStatus === 'Paid' && (
+    /^(spot|spot admission)$/i.test(String(r.paymentUtr || '').trim()) ||
+    /^27\s+dec\s+2026/i.test(String(r.submittedAt || '').trim())
+  );
   const onlineCount = rows.filter(r => r.paymentStatus === 'Paid' && !isDirectPay(r)).length;
   const directRows = rows.filter(isDirectPay);
   const directCount = directRows.length;
