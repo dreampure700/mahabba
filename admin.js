@@ -14,7 +14,19 @@ const API_URL = String(window.MAHABBA_APPS_SCRIPT_URL || '').trim();
 const delegateSearch = document.querySelector('#delegate-search');
 const delegatePaymentFilter = document.querySelector('#delegate-payment-filter');
 const dashboardView = document.querySelector('#dashboard-view');
+const checkinView = document.querySelector('#checkin-view');
 const delegatesView = document.querySelector('#delegates-view');
+const checkinSummary = document.querySelector('#checkin-summary');
+const checkinSearch = document.querySelector('#checkin-search');
+const checkinFilter = document.querySelector('#checkin-filter');
+const checkinCards = document.querySelector('#checkin-cards');
+const checkinStatusMsg = document.querySelector('#checkin-status-msg');
+const openSpotModalBtn = document.querySelector('#open-spot-modal');
+const spotModal = document.querySelector('#spot-modal');
+const closeSpotModalBtn = document.querySelector('#close-spot-modal');
+const spotForm = document.querySelector('#spot-form');
+const spotError = document.querySelector('#spot-error');
+const spotSubmitBtn = document.querySelector('#spot-submit-btn');
 const campaignView = document.querySelector('#campaign-view');
 const settingsView = document.querySelector('#settings-view');
 const trashCountPill = document.querySelector('#trash-count');
@@ -72,6 +84,7 @@ function setActiveTab(tab) {
   const effectiveTab = currentScope.role === 'admin' ? tab : 'campaign';
   activeTab = effectiveTab;
   dashboardView.hidden = effectiveTab !== 'dashboard';
+  if (checkinView) checkinView.hidden = effectiveTab !== 'checkin';
   delegatesView.hidden = effectiveTab !== 'delegates';
   campaignView.hidden = effectiveTab !== 'campaign';
   settingsView.hidden = effectiveTab !== 'settings';
@@ -244,6 +257,7 @@ function renderStats(stats) {
     allTrash = Array.isArray(stats.trash) ? stats.trash : [];
     allScopedUsers = Array.isArray(stats.scopedUsers) ? stats.scopedUsers : [];
     renderDelegates(allDelegates);
+    renderCheckin(allDelegates);
     renderTrash(allTrash);
     syncScopedUserSelects();
     renderScopedUsers();
@@ -323,6 +337,164 @@ function formatDob(dob) {
 }
 
 const duplicateAlert = document.querySelector('#duplicate-alert');
+
+function showCheckinStatus(text, isError = false) {
+  if (!checkinStatusMsg) return;
+  checkinStatusMsg.textContent = text;
+  checkinStatusMsg.classList.toggle('is-error', isError);
+  checkinStatusMsg.hidden = !text;
+}
+
+function renderCheckin(rows) {
+  if (!checkinCards || !checkinSummary) return;
+  const total = rows.length;
+  const presentCount = rows.filter(r => r.attendance === 'Present').length;
+  const pendingArrival = total - presentCount;
+  const notPaidCount = rows.filter(r => r.paymentStatus !== 'Paid').length;
+  checkinSummary.innerHTML = [
+    card('Present', presentCount, `${total ? Math.round(presentCount * 100 / total) : 0}% എത്തി`, true),
+    card('എത്താനുള്ളവർ', pendingArrival, `${total} ആകെ`),
+    card('Not Paid', notPaidCount, 'ഫീസ് ബാക്കിയുള്ളവർ'),
+  ].join('');
+
+  const query = String(checkinSearch?.value || '').trim().toLowerCase();
+  const mode = checkinFilter?.value || 'all';
+  const filtered = rows.filter(item => {
+    const isPresent = item.attendance === 'Present';
+    const isPaid = item.paymentStatus === 'Paid';
+    if (mode === 'pendingArrival' && isPresent) return false;
+    if (mode === 'present' && !isPresent) return false;
+    if (mode === 'notPaid' && isPaid) return false;
+    if (query && ![item.name, item.phone, item.whatsapp, item.place, item.district]
+      .some(f => String(f || '').toLowerCase().includes(query))) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    checkinCards.innerHTML = '<p class="stat-detail">മാച്ച് ചെയ്യുന്ന ഡെലിഗേറ്റ് കണ്ടെത്തിയില്ല. പുതിയ ആളാണെങ്കിൽ മുകളിലെ <strong>+ സ്പോട്ട്</strong> ബട്ടൺ ഉപയോഗിക്കുക.</p>';
+    return;
+  }
+
+  checkinCards.innerHTML = filtered.map(item => {
+    const isPresent = item.attendance === 'Present';
+    const isPaid = item.paymentStatus === 'Paid';
+    const isFemale = item.sex === 'female';
+    const regNum = Number(item.rowNumber) > 1 ? String(Number(item.rowNumber) - 1).padStart(3, '0') : '';
+    const regId = regNum ? `MHB-${regNum}` : '';
+    const sexLabel = isFemale ? 'സ്ത്രീ' : 'പുരുഷൻ';
+    const payPill = isPaid
+      ? '<span class="payment-pill paid">✓ Paid</span>'
+      : '<span class="payment-pill pending">Not Paid · ₹1,200</span>';
+    let actions = '';
+    if (isPresent) {
+      actions = `<span class="checkin-present-pill">✓ Present${item.checkedInAt ? ` · ${escapeHtml(item.checkedInAt)}` : ''}</span>`
+        + `<button type="button" class="checkin-undo-btn" data-checkin-action="undo" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">Undo</button>`;
+    } else if (isPaid) {
+      actions = `<button type="button" class="checkin-go-btn" data-checkin-action="present" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">✓ Check-in</button>`;
+    } else {
+      actions = `<button type="button" class="checkin-pay-btn" data-checkin-action="payAndPresent" data-key="${escapeHtml(item.rowKey)}" data-row="${Number(item.rowNumber) || 0}" data-name="${escapeHtml(item.name)}">₹1,200 വാങ്ങി &amp; Check-in</button>`;
+    }
+    return `<article class="checkin-card${isPresent ? ' is-present' : !isPaid ? ' is-unpaid' : ''}${isFemale ? ' is-female' : ' is-male'}">
+      <div class="checkin-info">
+        <div class="checkin-title">
+          ${regId ? `<span class="cp-badge">${escapeHtml(regId)}</span>` : ''}
+          <strong>${escapeHtml(item.name)}</strong>
+        </div>
+        <div class="checkin-meta">${escapeHtml(sexLabel)} · ${escapeHtml(item.place || item.district || '')} · ${escapeHtml(item.phone || '')}</div>
+        <div class="checkin-pills">${payPill}</div>
+      </div>
+      <div class="checkin-actions">${actions}</div>
+    </article>`;
+  }).join('');
+}
+
+checkinSearch?.addEventListener('input', () => renderCheckin(allDelegates));
+checkinFilter?.addEventListener('change', () => renderCheckin(allDelegates));
+
+checkinCards?.addEventListener('click', async event => {
+  const btn = event.target.closest('button[data-checkin-action]');
+  if (!btn) return;
+  const token = sessionStorage.getItem(SESSION_KEY);
+  const action = btn.dataset.checkinAction;
+  const rowKey = btn.dataset.key;
+  const rowNumber = btn.dataset.row;
+  const name = btn.dataset.name || '';
+  if (!token || !rowKey) return;
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'സേവ് ചെയ്യുന്നു…';
+  try {
+    const isUndo = action === 'undo';
+    const markPaid = action === 'payAndPresent';
+    const result = await postAppsScript('updateAttendance', {
+      sessionToken: token,
+      rowKey,
+      rowNumber,
+      attendance: isUndo ? '' : 'Present',
+      markPaid: markPaid ? 'true' : 'false',
+    });
+    if (!result?.ok) throw new Error(result?.error || 'സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
+    if (result.stats) renderStats(result.stats);
+    showCheckinStatus(isUndo ? `${name} — അറ്റൻഡൻസ് മാറ്റി.` : markPaid ? `${name} — ₹1,200 Paid & Present ആയി!` : `${name} — Present ആയി!`);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = origText;
+    showCheckinStatus(err.message || 'പിശക് സംഭവിച്ചു.', true);
+  }
+});
+
+openSpotModalBtn?.addEventListener('click', () => {
+  if (spotError) spotError.hidden = true;
+  spotForm?.reset();
+  const dist = document.querySelector('#spot-district');
+  if (dist) dist.value = 'തൃശ്ശൂർ';
+  if (typeof spotModal?.showModal === 'function') spotModal.showModal();
+  else spotModal?.setAttribute('open', '');
+  document.querySelector('#spot-name')?.focus();
+});
+
+closeSpotModalBtn?.addEventListener('click', () => {
+  if (typeof spotModal?.close === 'function') spotModal.close();
+  else spotModal?.removeAttribute('open');
+});
+
+spotForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (!token) return;
+  const name = document.querySelector('#spot-name')?.value.trim() || '';
+  const sex = document.querySelector('#spot-sex')?.value || 'male';
+  const phone = document.querySelector('#spot-phone')?.value.trim() || '';
+  const place = document.querySelector('#spot-place')?.value.trim() || '';
+  const district = document.querySelector('#spot-district')?.value.trim() || 'തൃശ്ശൂർ';
+  const paid = Boolean(document.querySelector('#spot-paid')?.checked);
+  const present = Boolean(document.querySelector('#spot-present')?.checked);
+  if (!name || !phone) return;
+  if (spotError) spotError.hidden = true;
+  if (spotSubmitBtn) { spotSubmitBtn.disabled = true; spotSubmitBtn.textContent = 'സേവ് ചെയ്യുന്നു…'; }
+  try {
+    const result = await postAppsScript('spotRegister', {
+      sessionToken: token,
+      name,
+      sex,
+      phone,
+      whatsapp: phone,
+      place,
+      district,
+      paid: paid ? 'true' : 'false',
+      present: present ? 'true' : 'false',
+    });
+    if (!result?.ok) throw new Error(result?.error || 'സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.');
+    if (result.stats) renderStats(result.stats);
+    if (typeof spotModal?.close === 'function') spotModal.close();
+    else spotModal?.removeAttribute('open');
+    showCheckinStatus(`${name} — സ്പോട്ട് അഡ്മിഷൻ സേവ് ചെയ്തു${present ? ' (Present)' : ''}!`);
+  } catch (err) {
+    if (spotError) { spotError.textContent = err.message || 'പിശക് സംഭവിച്ചു.'; spotError.hidden = false; }
+  } finally {
+    if (spotSubmitBtn) { spotSubmitBtn.disabled = false; spotSubmitBtn.textContent = 'സേവ് & Check-in'; }
+  }
+});
 
 function getDuplicateKey(item) {
   const digits = String(item.phone || item.whatsapp || '').replace(/\D/g, '');

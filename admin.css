@@ -229,3 +229,193 @@ body.has-bottom-nav footer { padding-bottom:78px; }
 .delegate-card.is-duplicate {
   box-shadow: 0 0 0 2px #f59e0b;
 }
+
+.spot-add-btn {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #0f766e;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.spot-add-btn:hover { background: #115e59; }
+
+.checkin-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.checkin-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.checkin-search {
+  flex: 1 1 220px;
+  font-size: 1rem;
+  padding: 12px 14px;
+}
+
+.checkin-status-msg {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+}
+
+.checkin-status-msg.is-error {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.checkin-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.checkin-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #eadfd9;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.checkin-card.is-male { border-left: 4px solid #3b82f6; }
+.checkin-card.is-female { border-left: 4px solid #ec4899; }
+.checkin-card.is-present { background: #f0fdf4; border-color: #bbf7d0; }
+.checkin-card.is-unpaid { background: #fffbeb; border-color: #fcd34d; }
+
+.checkin-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.02rem;
+}
+
+.checkin-meta {
+  font-size: 0.85rem;
+  color: #6b5b60;
+  margin-top: 2px;
+}
+
+.checkin-pills { margin-top: 6px; }
+
+.checkin-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkin-go-btn,
+.checkin-pay-btn {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.checkin-go-btn { background: #16a34a; color: #fff; }
+.checkin-pay-btn { background: #d97706; color: #fff; }
+
+.checkin-present-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.checkin-undo-btn {
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.spot-modal {
+  width: min(440px, calc(100% - 28px));
+  padding: 20px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.spot-modal::backdrop { background: rgba(15, 23, 42, 0.45); }
+
+.spot-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.spot-modal-head h2 { margin: 0; font-size: 1.2rem; }
+
+.spot-close {
+  border: 0;
+  background: transparent;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #64748b;
+}
+
+.spot-form { display: grid; gap: 10px; }
+
+.spot-form input[type="text"],
+.spot-form input[type="tel"],
+.spot-form select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #e2d5cf;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.spot-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.spot-checks {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-radius: 10px;
+  font-size: 0.92rem;
+}
+
+.spot-checks label { display: flex; align-items: center; gap: 8px; }
+.spot-error { margin: 0; color: #b91c1c; font-size: 0.88rem; }
+
+@media (max-width: 640px) {
+  .checkin-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .checkin-actions { width: 100%; justify-content: flex-end; }
+  .checkin-go-btn, .checkin-pay-btn { width: 100%; text-align: center; }
+  .spot-row { grid-template-columns: 1fr; }
+}

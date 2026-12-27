@@ -4,7 +4,7 @@ const DATA_TAB = 'Mahabba Data';
 const TRASH_TAB = 'Trash';
 const CAMPAIGN_TAB = 'Campaign';
 const WOMEN_CAMPAIGN_TAB = 'Women Campaign';
-const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR'];
+const HEADERS = ['Submitted At', 'Name', 'Sex', 'Date of Birth', 'Age on Event Day', 'Mobile Number', 'WhatsApp Number', 'District', 'Place', 'Contact Consent', 'Payment Status', 'Payment UTR', 'Attendance', 'Checked In At'];
 const TRASH_HEADERS = ['Deleted At'].concat(HEADERS);
 const CAMPAIGN_HEADERS = ['Contact ID', 'Name', 'Phone', 'WhatsApp', 'Zone', 'Unit', 'WhatsApp Sent', 'Call Made', 'Updated At', 'Designation'];
 const DISTRICTS = ['തിരുവനന്തപുരം', 'കൊല്ലം', 'പത്തനംതിട്ട', 'ആലപ്പുഴ', 'കോട്ടയം', 'ഇടുക്കി', 'എറണാകുളം', 'തൃശ്ശൂർ', 'പാലക്കാട്', 'മലപ്പുറം', 'കോഴിക്കോട്', 'വയനാട്', 'കണ്ണൂർ', 'കാസർഗോഡ്'];
@@ -30,6 +30,8 @@ function doPost(e) {
   if (action === 'restoreDelegate') return restoreDelegate_(form, requestId);
   if (action === 'purgeDelegate') return purgeDelegate_(form, requestId);
   if (action === 'updatePaymentStatus') return updatePaymentStatus_(form, requestId);
+  if (action === 'updateAttendance') return updateAttendance_(form, requestId);
+  if (action === 'spotRegister') return spotRegister_(form, requestId);
   if (action === 'importCampaign') return importCampaign_(form, requestId);
   if (action === 'updateCampaignStatus') return updateCampaignStatus_(form, requestId);
   if (action === 'saveCampaignTemplate') return saveCampaignTemplate_(form, requestId);
@@ -226,7 +228,7 @@ function getStats_() {
   const placeMap = {};
   const ageMap = { '18–20 വയസ്സ്': 0, '21–25 വയസ്സ്': 0, '26–30 വയസ്സ്': 0, '31–35 വയസ്സ്': 0, '36 വയസ്സും മുകളിൽ': 0 };
   const delegates = [];
-  let male = 0, female = 0, todayCount = 0, monthCount = 0, last7Days = 0, paidCount = 0, pendingCount = 0;
+  let male = 0, female = 0, todayCount = 0, monthCount = 0, last7Days = 0, paidCount = 0, pendingCount = 0, presentCount = 0;
   const dayStart = new Date(today + 'T00:00:00+05:30');
   const weekStart = new Date(dayStart.getTime() - 6 * 86400000);
   rows.forEach((row, index) => {
@@ -250,6 +252,12 @@ function getStats_() {
     const dobText = row[3] instanceof Date ? Utilities.formatDate(row[3], TIME_ZONE, 'yyyy-MM-dd') : String(row[3] || '');
     const paymentStatus = String(row[10] || '').trim() || 'Pending';
     const paymentUtr = String(row[11] || '').replace(/^'/, '').trim();
+    const attendance = String(row[12] || '').trim();
+    const checkedInAtRaw = row[13];
+    const checkedInAt = checkedInAtRaw instanceof Date
+      ? Utilities.formatDate(checkedInAtRaw, TIME_ZONE, 'hh:mm a')
+      : String(checkedInAtRaw || '').replace(/^'/, '').trim();
+    if (attendance === 'Present') presentCount++;
     if (paymentStatus === 'Paid') paidCount++;
     else pendingCount++;
     delegates.push({
@@ -265,7 +273,9 @@ function getStats_() {
       district: district,
       place: place.replace(/^'/, ''),
       paymentStatus: paymentStatus,
-      paymentUtr: paymentUtr
+      paymentUtr: paymentUtr,
+      attendance: attendance,
+      checkedInAt: checkedInAt
     });
   });
   const trash = readTrashItems_();
@@ -287,7 +297,7 @@ function getStats_() {
   const elapsedDays = firstDate ? Math.max(1, Math.floor((dayStart.getTime() - new Date(firstDate + 'T00:00:00+05:30').getTime()) / 86400000) + 1) : 0;
   return {
     total: total, today: todayCount, sex: { male: male, female: female }, thisMonth: monthCount, last7Days: last7Days,
-    paidCount: paidCount, pendingCount: pendingCount,
+    paidCount: paidCount, pendingCount: pendingCount, presentCount: presentCount,
     activeDistricts: Object.values(districtMap).filter(count => count > 0).length,
     activePlaces: Object.keys(placeMap).length,
     ageBands: Object.keys(ageMap).map(label => ({ label: label, count: ageMap[label] })),
@@ -764,6 +774,82 @@ function updatePaymentStatus_(form, requestId) {
     return adminResponse_({ action: 'updatePaymentStatus', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
   } catch (_) {
     return adminResponse_({ action: 'updatePaymentStatus', ok: false, requestId: requestId, error: 'പേയ്‌മെന്റ് സ്റ്റാറ്റസ് മാറ്റാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateAttendance_(form, requestId) {
+  const auth = requireAdmin_(form, 'updateAttendance', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const rowKey = clean_(form.rowKey, 80);
+  const preferredRow = Number(form.rowNumber || 0);
+  const present = clean_(form.attendance, 20) === 'Present';
+  const markPaid = form.markPaid === 'true';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = dataSheet_();
+    const rowIndex = findRowByKey_(sheet, HEADERS.length, 0, rowKey, preferredRow);
+    if (!rowIndex) {
+      return adminResponse_({ action: 'updateAttendance', ok: false, requestId: requestId, error: 'രജിസ്ട്രേഷൻ കണ്ടെത്താനായില്ല.' });
+    }
+    const timeLabel = present ? Utilities.formatDate(new Date(), TIME_ZONE, 'hh:mm a') : '';
+    if (markPaid) {
+      sheet.getRange(rowIndex, 11).setValue('Paid');
+      if (!String(sheet.getRange(rowIndex, 12).getValue() || '').trim()) {
+        sheet.getRange(rowIndex, 12).setValue('Spot');
+      }
+    }
+    sheet.getRange(rowIndex, 13, 1, 2).setValues([[present ? 'Present' : '', timeLabel]]);
+    return adminResponse_({ action: 'updateAttendance', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
+  } catch (_) {
+    return adminResponse_({ action: 'updateAttendance', ok: false, requestId: requestId, error: 'അറ്റൻഡൻസ് സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function spotRegister_(form, requestId) {
+  const auth = requireAdmin_(form, 'spotRegister', requestId);
+  if (auth.errorResponse) return auth.errorResponse;
+  const name = clean_(form.name, 120);
+  const sex = clean_(form.sex, 12).toLowerCase() === 'female' ? 'female' : 'male';
+  const phone = clean_(form.phone, 24);
+  const whatsapp = clean_(form.whatsapp, 24) || phone;
+  const district = clean_(form.district, 60) || 'തൃശ്ശൂർ';
+  const place = clean_(form.place, 120);
+  const paid = form.paid !== 'false';
+  const present = form.present !== 'false';
+  if (!name || !phone) {
+    return adminResponse_({ action: 'spotRegister', ok: false, requestId: requestId, error: 'പേരും മൊബൈൽ നമ്പറും നിർബന്ധമാണ്.' });
+  }
+  const now = new Date();
+  const timeLabel = present ? Utilities.formatDate(now, TIME_ZONE, 'hh:mm a') : '';
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = dataSheet_();
+    const rowValues = [
+      now,
+      "'" + name,
+      sex,
+      '',
+      '',
+      "'" + phone,
+      "'" + whatsapp,
+      district,
+      "'" + place,
+      'Yes',
+      paid ? 'Paid' : 'Pending',
+      paid ? 'Spot Admission' : '',
+      present ? 'Present' : '',
+      timeLabel
+    ];
+    sheet.appendRow(rowValues);
+    return adminResponse_({ action: 'spotRegister', ok: true, requestId: requestId, stats: getStatsForScope_(auth.scope) });
+  } catch (_) {
+    return adminResponse_({ action: 'spotRegister', ok: false, requestId: requestId, error: 'സ്പോട്ട് രജിസ്ട്രേഷൻ സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല.' });
   } finally {
     lock.releaseLock();
   }

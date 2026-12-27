@@ -52,6 +52,26 @@
         <section class="panel places-panel"><div class="panel-title"><div><p class="eyebrow">സ്ഥലങ്ങൾ</p><h2>കൂടുതൽ രജിസ്ട്രേഷൻ വന്ന സ്ഥലങ്ങൾ</h2></div></div><div id="place-list" class="rank-list"></div></section>
         <p class="data-note">പ്രായം 2026 ഡിസംബർ 27-ലെ വയസ്സനുസരിച്ചാണ് കണക്കാക്കുന്നത്.</p>
       </div>
+      <div id="checkin-view" hidden>
+        <section class="panel checkin-panel">
+          <div class="panel-title delegate-header">
+            <div><p class="eyebrow">വെന്യു · വേഗത്തിലുള്ള എൻട്രി</p><h2>ചെക്ക്-ഇൻ & അറ്റൻഡൻസ്</h2></div>
+            <button class="spot-add-btn" id="open-spot-modal" type="button">+ സ്പോട്ട്</button>
+          </div>
+          <div class="checkin-summary" id="checkin-summary"></div>
+          <div class="checkin-controls">
+            <input class="delegate-search checkin-search" id="checkin-search" type="search" placeholder="പേര് അല്ലെങ്കിൽ മൊബൈൽ നമ്പർ…" aria-label="ചെക്ക്-ഇൻ തിരയുക" autocomplete="off">
+            <select class="delegate-payment-filter" id="checkin-filter" aria-label="ചെക്ക്-ഇൻ ഫിൽറ്റർ">
+              <option value="all">എല്ലാവരും</option>
+              <option value="pendingArrival">എത്താനുള്ളവർ</option>
+              <option value="present">Present</option>
+              <option value="notPaid">Not Paid</option>
+            </select>
+          </div>
+          <p class="checkin-status-msg" id="checkin-status-msg" role="status" aria-live="polite" hidden></p>
+          <div id="checkin-cards" class="checkin-grid"></div>
+        </section>
+      </div>
       <div id="delegates-view" hidden>
         <section class="panel delegates-panel">
           <div class="panel-title delegate-header">
@@ -163,6 +183,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"></rect><rect x="13" y="3" width="8" height="5" rx="2"></rect><rect x="13" y="10" width="8" height="11" rx="2"></rect><rect x="3" y="13" width="8" height="8" rx="2"></rect></svg>
       <span>ഡാഷ്ബോർഡ്</span>
     </button>
+    <button class="bottom-nav-item" type="button" data-tab="checkin">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"></path></svg>
+      <span>ചെക്ക്-ഇൻ</span>
+    </button>
     <button class="bottom-nav-item" type="button" data-tab="delegates">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 19c.4-3.5 2.7-5.5 6-5.5s5.6 2 6 5.5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M16.5 13.8c2.4.4 4.1 2 4.5 5.2"></path></svg>
       <span>രജിസ്റ്റർ ചെയ്തവർ</span>
@@ -176,6 +200,32 @@
       <span>സെറ്റിംഗ്സ് <b class="nav-trash-badge" id="trash-nav-badge" hidden>0</b></span>
     </button>
   </nav>
+  <dialog class="spot-modal" id="spot-modal" aria-labelledby="spot-modal-title">
+    <form class="spot-form" id="spot-form">
+      <div class="spot-modal-head">
+        <h2 id="spot-modal-title">+ സ്പോട്ട് അഡ്മിഷൻ</h2>
+        <button type="button" class="spot-close" id="close-spot-modal" aria-label="അടയ്ക്കുക">×</button>
+      </div>
+      <input id="spot-name" type="text" placeholder="പേര് *" required maxlength="120" autocomplete="off">
+      <div class="spot-row">
+        <select id="spot-sex" aria-label="ലിംഗഭേദം" required>
+          <option value="male">പുരുഷൻ (Gents)</option>
+          <option value="female">സ്ത്രീ (Ladies)</option>
+        </select>
+        <input id="spot-phone" type="tel" inputmode="tel" placeholder="മൊബൈൽ നമ്പർ *" required maxlength="20" autocomplete="off">
+      </div>
+      <div class="spot-row">
+        <input id="spot-place" type="text" placeholder="സ്ഥലം" maxlength="120" autocomplete="off">
+        <input id="spot-district" type="text" value="തൃശ്ശൂർ" placeholder="ജില്ല" maxlength="60">
+      </div>
+      <div class="spot-checks">
+        <label><input id="spot-paid" type="checkbox" checked> ₹1,200 വാങ്ങി (Paid)</label>
+        <label><input id="spot-present" type="checkbox" checked> അറ്റൻഡൻസ് Mark Present</label>
+      </div>
+      <p class="spot-error" id="spot-error" role="alert" hidden></p>
+      <button type="submit" class="primary-button spot-submit-btn" id="spot-submit-btn">സേവ് &amp; Check-in</button>
+    </form>
+  </dialog>
   <footer><span>മഹബ്ബ <span aria-hidden="true">✿</span></span><span>സ്നേഹത്തോടെ ഒരുക്കിയത്</span></footer>
 </body>
 </html>
